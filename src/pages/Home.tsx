@@ -10,7 +10,7 @@ import {
   byPosition,
   type MediaEmbed,
 } from '../data/mediaEmbeds'
-import CourseCard from '../components/CourseCard'
+import CourseCarousel from '../components/CourseCarousel'
 import AudioEmbed from '../components/AudioEmbed'
 import EventBanner from '../components/EventBanner'
 import { formatCOP } from '../lib/format'
@@ -84,7 +84,6 @@ export default function Home() {
     }
   }, [])
 
-  const featuredCourse = courses?.[0] ?? null
   const merchPreview = (products ?? []).slice(0, 6)
   const bandcamp = embeds
     .filter((e) => e.active && e.section === 'bandcamp')
@@ -122,8 +121,8 @@ export default function Home() {
           <div className="noid-card flex min-h-[280px] items-center justify-center" role="status">
             <p className="noid-label animate-pulse">CARGANDO</p>
           </div>
-        ) : featuredCourse ? (
-          <CourseCard course={featuredCourse} />
+        ) : courses.length > 0 ? (
+          <CourseCarousel courses={courses} />
         ) : (
           <ComingSoon text="CURSOS DE PRODUCCIÓN DE TECHNO, DIRECTO DEL COLECTIVO. MUY PRONTO." />
         )}
