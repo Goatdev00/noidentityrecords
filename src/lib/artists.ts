@@ -30,10 +30,15 @@ export type Artist = {
   documents: ArtistLink[]
   status: ArtistStatus
   kind: ArtistKind
+  /** manual order inside its category (set by the label); ties → by name */
+  position: number
   user_id: string | null
 }
 
-export type ArtistCard = Pick<Artist, 'id' | 'slug' | 'name' | 'subtitle' | 'image_url' | 'kind'>
+export type ArtistCard = Pick<
+  Artist,
+  'id' | 'slug' | 'name' | 'subtitle' | 'image_url' | 'kind' | 'position'
+>
 
 /** What an owner (or admin) can edit. */
 export type ArtistInput = {
@@ -86,22 +91,29 @@ export const LIMITS = {
 } as const
 
 const ARTIST_COLS =
-  'id, slug, name, subtitle, city, bio, image_url, links, tracks, documents, status, kind, user_id'
-const CARD_COLS = 'id, slug, name, subtitle, image_url, kind'
+  'id, slug, name, subtitle, city, bio, image_url, links, tracks, documents, status, kind, position, user_id'
+const CARD_COLS = 'id, slug, name, subtitle, image_url, kind, position'
 
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, 'es', { sensitivity: 'base', numeric: true })
 
+/** Catalog order: the label's manual order, alphabetical where it hasn't set
+ *  one (every profile starts at position 0, so an untouched list is A–Z). */
+export const byCatalogOrder = (
+  a: { position: number; name: string },
+  b: { position: number; name: string },
+) => a.position - b.position || byName(a, b)
+
 // ── public ───────────────────────────────────────────────────────────────────
 
-/** Approved artists, alphabetical (accent/case-insensitive, like a catalog). */
+/** Approved artists in catalog order (see byCatalogOrder). */
 export async function fetchCatalog(): Promise<ArtistCard[]> {
   const { data, error } = await supabase
     .from('artists')
     .select(CARD_COLS)
     .eq('status', 'approved')
   if (error) throw error
-  return ((data ?? []) as ArtistCard[]).sort(byName)
+  return ((data ?? []) as ArtistCard[]).sort(byCatalogOrder)
 }
 
 /** One profile — approved for everyone; pending/hidden only for its owner/admin. */
@@ -217,28 +229,75 @@ export async function fetchAllArtistsAdmin(): Promise<AdminArtist[]> {
     .from('artists')
     .select(`${ARTIST_COLS}, owner:profiles(display_name)`)
   if (error) throw error
-  return ((data ?? []) as unknown as AdminArtist[]).sort(byName)
+  // same order as /artistas: Productores first, then Artistas
+  return ((data ?? []) as unknown as AdminArtist[]).sort((a, b) =>
+    a.kind === b.kind ? byCatalogOrder(a, b) : a.kind === 'producer' ? -1 : 1,
+  )
+}
+
+/** Where a profile entering `kind` goes: last, if the label has ordered that
+ *  category; otherwise 0 so it just takes its alphabetical place. */
+export function endPosition(
+  list: { kind: ArtistKind; position: number; status: ArtistStatus }[],
+  kind: ArtistKind,
+): number {
+  const max = Math.max(0, ...list.filter((a) => a.kind === kind && a.status !== 'pending').map((a) => a.position))
+  return max === 0 ? 0 : max + 1
+}
+
+/** Saves a manual order: `orderedIds[i]` gets position i + 1. Only rows whose
+ *  position actually changes are written (admin-only: RLS + guard). */
+export async function saveArtistOrder(
+  orderedIds: string[],
+  current: ReadonlyMap<string, number>,
+): Promise<void> {
+  const changed = orderedIds
+    .map((id, i) => ({ id, position: i + 1 }))
+    .filter((r) => current.get(r.id) !== r.position)
+  const results = await Promise.all(
+    changed.map((r) =>
+      supabase.from('artists').update({ position: r.position }).eq('id', r.id).select('id'),
+    ),
+  )
+  for (const { data, error } of results) {
+    if (error) throw error
+    if (!data || data.length === 0) throw new Error('not updated')
+  }
 }
 
 /** Admin-created profiles are published right away and stay unclaimed. */
-export async function createArtistAdmin(input: ArtistInput, kind: ArtistKind): Promise<Artist> {
+export async function createArtistAdmin(
+  input: ArtistInput,
+  kind: ArtistKind,
+  position: number,
+): Promise<Artist> {
   const { data, error } = await supabase
     .from('artists')
-    .insert({ ...input, kind, status: 'approved' })
+    .insert({ ...input, kind, position, status: 'approved' })
     .select(ARTIST_COLS)
     .single()
   if (error) throw error
   return data as Artist
 }
 
-export async function setArtistStatus(id: string, status: ArtistStatus): Promise<void> {
-  const { data, error } = await supabase.from('artists').update({ status }).eq('id', id).select('id')
+/** `position` when publishing a new profile, so it lands at the end of an
+ *  ordered category (see endPosition). */
+export async function setArtistStatus(id: string, status: ArtistStatus, position?: number): Promise<void> {
+  const { data, error } = await supabase
+    .from('artists')
+    .update(position === undefined ? { status } : { status, position })
+    .eq('id', id)
+    .select('id')
   if (error) throw error
   if (!data || data.length === 0) throw new Error('not updated')
 }
 
-export async function setArtistKind(id: string, kind: ArtistKind): Promise<void> {
-  const { data, error } = await supabase.from('artists').update({ kind }).eq('id', id).select('id')
+export async function setArtistKind(id: string, kind: ArtistKind, position: number): Promise<void> {
+  const { data, error } = await supabase
+    .from('artists')
+    .update({ kind, position })
+    .eq('id', id)
+    .select('id')
   if (error) throw error
   if (!data || data.length === 0) throw new Error('not updated')
 }

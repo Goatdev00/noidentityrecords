@@ -86,6 +86,17 @@ const spamArtist = await anon('artists', { method: 'POST', body: JSON.stringify(
 check('anon cannot create artists', spamArtist.status === 401 || spamArtist.status === 403,
   `status=${spamArtist.status}`)
 
+// the catalog order (position) is the label's: an anonymous PATCH must touch nothing
+const reorder = await anon('artists?slug=eq.el-mamu&select=id', {
+  method: 'PATCH',
+  body: JSON.stringify({ position: -999 }),
+  headers: { Prefer: 'return=representation' },
+})
+const mamu = await anon('artists?slug=eq.el-mamu&select=position')
+check('anon cannot reorder the artist catalog',
+  (reorder.status === 401 || reorder.status === 403 || reorder.body === '[]') && !mamu.body.includes('-999'),
+  `status=${reorder.status} body=${reorder.body} now=${mamu.body}`)
+
 const emb = await anon('media_embeds?select=title&active=eq.true&limit=1')
 check('anon can read active media_embeds', emb.status === 200 && emb.body !== '[]',
   `status=${emb.status} body=${emb.body}`)

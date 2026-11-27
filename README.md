@@ -67,6 +67,8 @@ Migraciones en `supabase/migrations/` (aplicadas en orden):
 
 **Productores vs Artistas** (migración `20261127120000_artist_kind.sql`): columna `artists.kind` — `producer` = hizo música para el sello (sencillos/EPs NOID, compilados VA, remixes y edits; 34 al sembrar) y sale **primero** en `/artistas`; `artist` = podcasts, specials y residencias (`/artistas?ver=artistas`; 76). Solo el sello cambia la categoría (Gestión → Artistas: filtro, "→ Productores/Artistas" por fila, categoría al crear); los perfiles autocreados entran como `artist` y el guard impide que un dueño se cambie de categoría.
 
+**Orden del catálogo** (sin migración: usa `artists.position`, que el guard ya reserva al sello): con la cuenta del sello (admin/super), `/artistas` muestra **Ordenar** → la misma grilla de fotos se vuelve arrastrable (mouse, mantener presionado en el celular, o teclado: espacio + flechas + espacio) y cada cambio se guarda solo (solo se escriben las filas que cambian; si falla, vuelve al último orden guardado). Gestión → Artistas tiene "Cambiar orden ↗" y lista en el mismo orden. Mientras el sello no ordene una categoría, todos quedan en `position = 0` y se ven A–Z; una vez ordenada, lo que entra (perfil aprobado, creado por el sello o movido de categoría) va al final.
+
 **Cómo aplicar** (elige una):
 - Dashboard → SQL Editor → pegar cada archivo en orden.
 - Management API (lo que se usó): `POST https://api.supabase.com/v1/projects/{ref}/database/query` con un access token.
@@ -78,7 +80,7 @@ Migraciones en `supabase/migrations/` (aplicadas en orden):
 node scripts/test-rls.mjs
 ```
 
-Verifica que un cliente anónimo no puede leer `lesson_content`, ni insertar `enrollments`, ni ver `payments`/`orders`/`certificates`, y que sí puede leer los `media_embeds` activos.
+Verifica que un cliente anónimo no puede leer `lesson_content` (salvo la introducción), ni insertar `enrollments`, ni ver `payments`/`orders`/`certificates`, ni crear o reordenar artistas, y que sí puede leer los `media_embeds` activos.
 
 ## Fases
 

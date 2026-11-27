@@ -10,6 +10,7 @@ import {
   artistErrorMessage,
   createArtistAdmin,
   deleteArtist,
+  endPosition,
   fetchAllArtistsAdmin,
   fetchPendingClaims,
   foldText,
@@ -149,7 +150,7 @@ export default function ArtistsAdmin() {
           submitLabel={editing === 'new' ? 'Crear perfil' : 'Guardar cambios'}
           onCancel={() => setEditing(null)}
           onSubmit={async (input) => {
-            if (editing === 'new') await createArtistAdmin(input, newKind)
+            if (editing === 'new') await createArtistAdmin(input, newKind, endPosition(artists, newKind))
             else await updateArtist(editing.id, input)
             await reload()
             setEditing(null)
@@ -239,7 +240,9 @@ export default function ArtistsAdmin() {
                     <button
                       type="button"
                       disabled={busyId !== null}
-                      onClick={() => void run(a.id, () => setArtistStatus(a.id, 'approved'))}
+                      onClick={() =>
+                        void run(a.id, () => setArtistStatus(a.id, 'approved', endPosition(artists, a.kind)))
+                      }
                       className={`${actionBtn} text-accent hover:text-white`}
                     >
                       Aprobar
@@ -264,9 +267,18 @@ export default function ArtistsAdmin() {
       <section className="flex flex-col gap-5" aria-label="Catálogo de artistas">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="noid-label">CATÁLOGO · {catalog.length}</h2>
-          <button type="button" onClick={() => setEditing('new')} className="noid-button self-start">
-            + Nuevo perfil
-          </button>
+          <div className="flex items-center gap-6 self-start">
+            <Link
+              to={kindFilter === 'artist' ? '/artistas?ver=artistas&ordenar=1' : '/artistas?ordenar=1'}
+              target="_blank"
+              className={actionBtn}
+            >
+              Cambiar orden ↗
+            </Link>
+            <button type="button" onClick={() => setEditing('new')} className="noid-button">
+              + Nuevo perfil
+            </button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-3" role="group" aria-label="Filtrar por categoría">
           {(['all', ...KINDS] as const).map((k) => (
@@ -313,7 +325,11 @@ export default function ArtistsAdmin() {
                   <button
                     type="button"
                     disabled={busyId !== null}
-                    onClick={() => void run(a.id, () => setArtistKind(a.id, otherKind(a.kind)))}
+                    onClick={() =>
+                      void run(a.id, () =>
+                        setArtistKind(a.id, otherKind(a.kind), endPosition(artists, otherKind(a.kind))),
+                      )
+                    }
                     className={actionBtn}
                   >
                     → {KIND_LABEL[otherKind(a.kind)].plural}
