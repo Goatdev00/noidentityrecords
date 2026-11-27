@@ -8,6 +8,14 @@ import { supabase } from './supabase'
 export type ArtistLink = { label: string; url: string }
 export type ArtistTrack = { url: string; title?: string }
 export type ArtistStatus = 'pending' | 'approved' | 'hidden'
+/** producer = made music for the label · artist = podcasts, specials and
+ *  resident sessions. Only the label sets it (guard trigger). */
+export type ArtistKind = 'producer' | 'artist'
+
+export const KIND_LABEL: Record<ArtistKind, { plural: string; singular: string }> = {
+  producer: { plural: 'Productores', singular: 'Productor' },
+  artist: { plural: 'Artistas', singular: 'Artista' },
+}
 
 export type Artist = {
   id: string
@@ -21,10 +29,11 @@ export type Artist = {
   tracks: ArtistTrack[]
   documents: ArtistLink[]
   status: ArtistStatus
+  kind: ArtistKind
   user_id: string | null
 }
 
-export type ArtistCard = Pick<Artist, 'id' | 'slug' | 'name' | 'subtitle' | 'image_url'>
+export type ArtistCard = Pick<Artist, 'id' | 'slug' | 'name' | 'subtitle' | 'image_url' | 'kind'>
 
 /** What an owner (or admin) can edit. */
 export type ArtistInput = {
@@ -77,8 +86,8 @@ export const LIMITS = {
 } as const
 
 const ARTIST_COLS =
-  'id, slug, name, subtitle, city, bio, image_url, links, tracks, documents, status, user_id'
-const CARD_COLS = 'id, slug, name, subtitle, image_url'
+  'id, slug, name, subtitle, city, bio, image_url, links, tracks, documents, status, kind, user_id'
+const CARD_COLS = 'id, slug, name, subtitle, image_url, kind'
 
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name, 'es', { sensitivity: 'base', numeric: true })
@@ -212,10 +221,10 @@ export async function fetchAllArtistsAdmin(): Promise<AdminArtist[]> {
 }
 
 /** Admin-created profiles are published right away and stay unclaimed. */
-export async function createArtistAdmin(input: ArtistInput): Promise<Artist> {
+export async function createArtistAdmin(input: ArtistInput, kind: ArtistKind): Promise<Artist> {
   const { data, error } = await supabase
     .from('artists')
-    .insert({ ...input, status: 'approved' })
+    .insert({ ...input, kind, status: 'approved' })
     .select(ARTIST_COLS)
     .single()
   if (error) throw error
@@ -224,6 +233,12 @@ export async function createArtistAdmin(input: ArtistInput): Promise<Artist> {
 
 export async function setArtistStatus(id: string, status: ArtistStatus): Promise<void> {
   const { data, error } = await supabase.from('artists').update({ status }).eq('id', id).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('not updated')
+}
+
+export async function setArtistKind(id: string, kind: ArtistKind): Promise<void> {
+  const { data, error } = await supabase.from('artists').update({ kind }).eq('id', id).select('id')
   if (error) throw error
   if (!data || data.length === 0) throw new Error('not updated')
 }

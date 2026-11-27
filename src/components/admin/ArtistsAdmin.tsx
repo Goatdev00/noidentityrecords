@@ -6,6 +6,7 @@ import ArtistThumb from '../artists/ArtistThumb'
 import { useAuth } from '../../lib/auth'
 import {
   EMPTY_ARTIST,
+  KIND_LABEL,
   artistErrorMessage,
   createArtistAdmin,
   deleteArtist,
@@ -13,16 +14,24 @@ import {
   fetchPendingClaims,
   foldText,
   reviewClaim,
+  setArtistKind,
   setArtistStatus,
   toArtistInput,
   unlinkArtistOwner,
   updateArtist,
   type AdminArtist,
+  type ArtistKind,
   type PendingClaim,
 } from '../../lib/artists'
 
 const actionBtn =
   'text-[10px] uppercase tracking-[0.25em] text-white/50 transition-colors hover:text-white disabled:opacity-40'
+const pillBtn = (active: boolean) =>
+  `border px-4 py-2 text-[10px] uppercase tracking-[0.2em] transition-colors ${
+    active ? 'border-white bg-white text-black' : 'border-white/20 text-white/60 hover:border-white/50'
+  }`
+const KINDS: ArtistKind[] = ['producer', 'artist']
+const otherKind = (k: ArtistKind): ArtistKind => (k === 'producer' ? 'artist' : 'producer')
 
 const STATUS_LABEL: Record<AdminArtist['status'], string> = {
   approved: 'Visible',
@@ -42,6 +51,8 @@ export default function ArtistsAdmin() {
   const [editing, setEditing] = useState<AdminArtist | 'new' | null>(null)
   const [toDelete, setToDelete] = useState<AdminArtist | null>(null)
   const [q, setQ] = useState('')
+  const [kindFilter, setKindFilter] = useState<ArtistKind | 'all'>('all')
+  const [newKind, setNewKind] = useState<ArtistKind>('artist')
 
   const reload = useCallback(async () => {
     try {
@@ -77,9 +88,11 @@ export default function ArtistsAdmin() {
   )
   const catalog = useMemo(() => {
     const needle = foldText(q.trim())
-    const rest = (artists ?? []).filter((a) => a.status !== 'pending')
+    const rest = (artists ?? []).filter(
+      (a) => a.status !== 'pending' && (kindFilter === 'all' || a.kind === kindFilter),
+    )
     return needle ? rest.filter((a) => foldText(a.name).includes(needle)) : rest
-  }, [artists, q])
+  }, [artists, q, kindFilter])
 
   const editInitial = useMemo(
     () => (editing && editing !== 'new' ? toArtistInput(editing) : EMPTY_ARTIST),
@@ -106,21 +119,37 @@ export default function ArtistsAdmin() {
     return (
       <div className="flex flex-col gap-8">
         <div className="flex items-center justify-between gap-4">
-          <p className="noid-label">{editing === 'new' ? 'NUEVO ARTISTA' : `EDITAR · ${editing.name}`}</p>
+          <p className="noid-label">{editing === 'new' ? 'NUEVO PERFIL' : `EDITAR · ${editing.name}`}</p>
           {editing !== 'new' && (
             <Link to={`/artistas/${editing.slug}`} className={actionBtn} target="_blank">
               Ver perfil ↗
             </Link>
           )}
         </div>
+        {editing === 'new' && (
+          <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Categoría">
+            <span className="mr-2 text-[10px] uppercase tracking-[0.3em] text-white/50">Categoría</span>
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={newKind === k}
+                onClick={() => setNewKind(k)}
+                className={pillBtn(newKind === k)}
+              >
+                {KIND_LABEL[k].plural}
+              </button>
+            ))}
+          </div>
+        )}
         <ArtistForm
           key={editing === 'new' ? 'new' : editing.id}
           initial={editInitial}
           uploaderId={session.user.id}
-          submitLabel={editing === 'new' ? 'Crear artista' : 'Guardar cambios'}
+          submitLabel={editing === 'new' ? 'Crear perfil' : 'Guardar cambios'}
           onCancel={() => setEditing(null)}
           onSubmit={async (input) => {
-            if (editing === 'new') await createArtistAdmin(input)
+            if (editing === 'new') await createArtistAdmin(input, newKind)
             else await updateArtist(editing.id, input)
             await reload()
             setEditing(null)
@@ -236,8 +265,21 @@ export default function ArtistsAdmin() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="noid-label">CATÁLOGO · {catalog.length}</h2>
           <button type="button" onClick={() => setEditing('new')} className="noid-button self-start">
-            + Nuevo artista
+            + Nuevo perfil
           </button>
+        </div>
+        <div className="flex flex-wrap gap-3" role="group" aria-label="Filtrar por categoría">
+          {(['all', ...KINDS] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kindFilter === k}
+              onClick={() => setKindFilter(k)}
+              className={pillBtn(kindFilter === k)}
+            >
+              {k === 'all' ? 'Todos' : KIND_LABEL[k].plural}
+            </button>
+          ))}
         </div>
         <input
           type="search"
@@ -268,6 +310,14 @@ export default function ArtistsAdmin() {
                   >
                     {a.status === 'approved' ? 'Ocultar' : 'Mostrar'}
                   </button>
+                  <button
+                    type="button"
+                    disabled={busyId !== null}
+                    onClick={() => void run(a.id, () => setArtistKind(a.id, otherKind(a.kind)))}
+                    className={actionBtn}
+                  >
+                    → {KIND_LABEL[otherKind(a.kind)].plural}
+                  </button>
                   {a.user_id && (
                     <button
                       type="button"
@@ -295,7 +345,7 @@ export default function ArtistsAdmin() {
 
       <ConfirmDialog
         open={toDelete !== null}
-        title="ELIMINAR ARTISTA"
+        title="ELIMINAR PERFIL"
         copy={`Se borrará el perfil de ${toDelete?.name ?? ''} del catálogo. Si solo quieres sacarlo de la vista pública, usa Ocultar.`}
         confirmLabel="Eliminar"
         onCancel={() => setToDelete(null)}
@@ -332,6 +382,8 @@ function ArtistRow({
           {artist.name}
         </Link>
         <p className="truncate text-[9px] uppercase tracking-[0.2em] text-white/40">
+          <span className="text-white/70">{KIND_LABEL[artist.kind].singular}</span>
+          {' · '}
           <span className={artist.status === 'approved' ? '' : 'text-accent'}>
             {STATUS_LABEL[artist.status]}
           </span>

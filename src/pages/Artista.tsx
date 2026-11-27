@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
 import ArtistThumb from '../components/artists/ArtistThumb'
 import { useAuth } from '../lib/auth'
-import { fetchArtistBySlug, soundcloudEmbedUrl, type Artist } from '../lib/artists'
+import { KIND_LABEL, fetchArtistBySlug, soundcloudEmbedUrl, type Artist } from '../lib/artists'
 
 type Load =
   | { status: 'loading' }
@@ -74,10 +74,10 @@ export default function ArtistaPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-16 px-6 pb-28 pt-12 md:pt-20">
       <Link
-        to="/artistas"
+        to={artist.kind === 'producer' ? '/artistas' : '/artistas?ver=artistas'}
         className="text-[10px] uppercase tracking-[0.3em] text-white/40 transition-colors hover:text-white"
       >
-        ← Todos los artistas
+        ← Todos los {KIND_LABEL[artist.kind].plural.toLowerCase()}
       </Link>
 
       {artist.status !== 'approved' && (
@@ -101,7 +101,7 @@ export default function ArtistaPage() {
         />
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4">
-            <p className="noid-label">ARTISTA</p>
+            <p className="noid-label">{KIND_LABEL[artist.kind].singular.toUpperCase()}</p>
             <h1 className="noid-title text-2xl leading-tight text-white md:text-4xl">{artist.name}</h1>
             {(artist.subtitle || artist.city) && (
               <p className="text-[10px] uppercase tracking-[0.3em] text-white/50">

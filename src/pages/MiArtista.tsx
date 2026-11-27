@@ -5,6 +5,7 @@ import ArtistThumb from '../components/artists/ArtistThumb'
 import { useAuth } from '../lib/auth'
 import {
   EMPTY_ARTIST,
+  KIND_LABEL,
   artistErrorMessage,
   cancelClaim,
   createMyArtist,
@@ -118,6 +119,9 @@ function OwnArtist({
         <div className="flex flex-col gap-2">
           <p className={`noid-label ${artist.status === 'approved' ? '' : 'text-accent'}`}>{s.label}</p>
           <p className="text-[11px] leading-relaxed tracking-[0.1em] text-white/60">{s.copy}</p>
+          <p className="text-[9px] uppercase tracking-[0.25em] text-white/40">
+            Categoría: <span className="text-white/70">{KIND_LABEL[artist.kind].plural}</span>
+          </p>
         </div>
         <Link
           to={`/artistas/${artist.slug}`}
@@ -238,7 +242,8 @@ function NoArtistYet({
       {mode === 'create' && (
         <div className="flex flex-col gap-6">
           <p className="text-[11px] leading-relaxed tracking-[0.1em] text-white/50">
-            Tu perfil se publicará en el catálogo cuando el sello lo apruebe.
+            Tu perfil se publicará en Artistas cuando el sello lo apruebe. Si has hecho música
+            para No.Identity Records, el sello te pasa a Productores.
           </p>
           <ArtistForm
             initial={createInitial}
