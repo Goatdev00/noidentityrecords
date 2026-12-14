@@ -7,7 +7,7 @@ import {
   KIND_LABEL,
   byCatalogOrder,
   fetchCatalog,
-  foldText,
+  matchesName,
   saveArtistOrder,
   type ArtistCard,
   type ArtistKind,
@@ -123,9 +123,7 @@ export default function Artistas() {
   }, [tab.kind])
 
   const matches = useMemo(() => {
-    const needle = foldText(q.trim())
-    const hit = (a: ArtistCard) => !needle || foldText(a.name).includes(needle)
-    const all = (artists ?? []).filter(hit)
+    const all = (artists ?? []).filter((a) => matchesName(a.name, q))
     return {
       here: all.filter((a) => a.kind === tab.kind),
       there: all.filter((a) => a.kind === other.kind),

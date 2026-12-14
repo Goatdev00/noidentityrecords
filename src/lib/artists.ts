@@ -371,6 +371,19 @@ export function foldText(s: string): string {
     .toLowerCase()
 }
 
+/** Name search for the catalog. Punctuation and spacing don't count, so
+ *  "i am" and "iam" find "I-AM", "tam" finds "T.A.M", "98rpm" "9 8 r p m". */
+export function matchesName(name: string, query: string): boolean {
+  const words = (s: string) => foldText(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const n = words(name)
+  const q = words(query)
+  if (n.includes(q)) return true
+  // joined-up match, only from the start of a word: "i am" isn't "santIAMén"
+  const parts = n.split(' ')
+  const joined = q.replace(/ /g, '')
+  return parts.some((_, i) => parts.slice(i).join('').startsWith(joined))
+}
+
 /** "instagram.com/x" → "https://instagram.com/x"; null if not a web URL. */
 export function normalizeUrl(raw: string): string | null {
   const s = raw.trim()

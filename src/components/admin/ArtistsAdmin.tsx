@@ -13,7 +13,7 @@ import {
   endPosition,
   fetchAllArtistsAdmin,
   fetchPendingClaims,
-  foldText,
+  matchesName,
   reviewClaim,
   sendArtistWelcome,
   setArtistKind,
@@ -116,11 +116,10 @@ export default function ArtistsAdmin() {
     [artists],
   )
   const catalog = useMemo(() => {
-    const needle = foldText(q.trim())
     const rest = (artists ?? []).filter(
       (a) => a.status !== 'pending' && (kindFilter === 'all' || a.kind === kindFilter),
     )
-    return needle ? rest.filter((a) => foldText(a.name).includes(needle)) : rest
+    return rest.filter((a) => matchesName(a.name, q))
   }, [artists, q, kindFilter])
 
   const editInitial = useMemo(

@@ -13,7 +13,7 @@ import {
   fetchClaimable,
   fetchMyArtist,
   fetchMyClaims,
-  foldText,
+  matchesName,
   submitClaim,
   toArtistInput,
   updateArtist,
@@ -306,9 +306,8 @@ function ClaimFlow({
   }, [preselect])
 
   const results = useMemo(() => {
-    const needle = foldText(q.trim())
-    if (!list || !needle) return []
-    return list.filter((a) => foldText(a.name).includes(needle)).slice(0, 8)
+    if (!list || !q.trim()) return []
+    return list.filter((a) => matchesName(a.name, q)).slice(0, 8)
   }, [list, q])
 
   if (list === null) {
