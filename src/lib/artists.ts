@@ -86,7 +86,6 @@ export const LIMITS = {
   tracks: 8,
   documents: 6,
   label: 40,
-  photoBytes: 5 * 1024 * 1024,
   docBytes: 10 * 1024 * 1024,
 } as const
 

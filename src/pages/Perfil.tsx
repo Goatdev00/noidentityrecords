@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import PhotoCropper from '../components/PhotoCropper'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import {
@@ -21,6 +22,7 @@ export default function Perfil() {
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [toCrop, setToCrop] = useState<File | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [certificates, setCertificates] = useState<MyCertificate[]>([])
@@ -122,10 +124,9 @@ export default function Perfil() {
     setUploading(true)
     setError(null)
     setNotice(null)
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
     // fixed path under the user's uid (storage RLS rejects anything else):
     // upsert overwrites instead of piling up orphaned public files
-    const path = `${session.user.id}/avatar.${ext}`
+    const path = `${session.user.id}/avatar.jpg`
     const { error: upErr } = await supabase.storage
       .from('avatars')
       .upload(path, file, { upsert: true, contentType: file.type })
@@ -176,14 +177,25 @@ export default function Perfil() {
         <input
           ref={fileRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/*"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0]
-            if (f) void uploadAvatar(f)
+            if (f) setToCrop(f)
             e.target.value = ''
           }}
         />
+        {toCrop && (
+          <PhotoCropper
+            file={toCrop}
+            round
+            onCancel={() => setToCrop(null)}
+            onDone={(photo) => {
+              setToCrop(null)
+              void uploadAvatar(photo)
+            }}
+          />
+        )}
 
         <div className="flex flex-col gap-2">
           <p className="max-w-full break-all text-xs tracking-[0.15em] text-white/60">

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import PhotoCropper from '../PhotoCropper'
 import {
   LIMITS,
   artistErrorMessage,
@@ -32,6 +33,7 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
   const [f, setF] = useState<ArtistInput>(initial)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState<'photo' | 'doc' | null>(null)
+  const [toCrop, setToCrop] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [newLink, setNewLink] = useState('')
@@ -47,8 +49,6 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
 
   const onPhoto = async (file: File) => {
     setError(null)
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError('La foto debe ser JPG, PNG o WEBP.')
-    if (file.size > LIMITS.photoBytes) return setError('La foto no puede pesar más de 5 MB.')
     setUploading('photo')
     try {
       const url = await uploadArtistFile(uploaderId, file, 'photo')
@@ -154,19 +154,29 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
               </button>
             )}
           </div>
-          <p className="text-[10px] tracking-[0.1em] text-white/30">JPG, PNG o WEBP · máx. 5 MB · cuadrada se ve mejor</p>
+          <p className="text-[10px] tracking-[0.1em] text-white/30">Cualquier foto sirve · después la encuadras</p>
         </div>
         <input
           ref={photoRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
           className="hidden"
           onChange={(e) => {
             const file = e.target.files?.[0]
-            if (file) void onPhoto(file)
+            if (file) setToCrop(file)
             e.target.value = ''
           }}
         />
+        {toCrop && (
+          <PhotoCropper
+            file={toCrop}
+            onCancel={() => setToCrop(null)}
+            onDone={(photo) => {
+              setToCrop(null)
+              void onPhoto(photo)
+            }}
+          />
+        )}
       </div>
 
       {/* texts */}

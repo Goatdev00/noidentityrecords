@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import ArtistEmailNote from '../components/artists/ArtistEmailNote'
 import { supabase } from '../lib/supabase'
 import { translateAuthError, useAuth } from '../lib/auth'
 
@@ -52,6 +53,8 @@ export default function Login() {
   }, [])
 
   const from = (location.state as { from?: string } | null)?.from ?? '/perfil'
+  // came from "crea o vincula tu perfil" — they're registering as an artist
+  const forArtist = from.startsWith('/perfil/artista')
 
   if (!loading && session) return <Navigate to={from} replace />
 
@@ -60,7 +63,11 @@ export default function Login() {
     setBusy(true)
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}${from}` },
+      options: {
+        redirectTo: `${window.location.origin}${from}`,
+        // let artists pick which Google account, instead of reusing the last one
+        ...(forArtist ? { queryParams: { prompt: 'select_account' } } : {}),
+      },
     })
     if (err) {
       setError(translateAuthError(err.message))
@@ -111,6 +118,8 @@ export default function Login() {
       <h1 className="noid-title text-base leading-relaxed text-white md:text-lg">
         {TITLES[mode]}
       </h1>
+
+      {(mode === 'signup' || (forArtist && mode === 'signin')) && <ArtistEmailNote />}
 
       {mode !== 'forgot' && (
         <>

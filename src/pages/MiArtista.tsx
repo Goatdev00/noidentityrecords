@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import ArtistEmailNote from '../components/artists/ArtistEmailNote'
 import ArtistForm from '../components/artists/ArtistForm'
 import ArtistThumb from '../components/artists/ArtistThumb'
 import { useAuth } from '../lib/auth'
@@ -160,6 +161,7 @@ function NoArtistYet({
   defaultPhoto: string | null
   onChanged: () => Promise<void>
 }) {
+  const { session, signOut } = useAuth()
   const pending = claims.find((c) => c.status === 'pending')
   const lastRejected = claims.find((c) => c.status === 'rejected')
   const [busy, setBusy] = useState(false)
@@ -215,6 +217,19 @@ function NoArtistYet({
           no fue aprobada. Si crees que es un error, escríbenos desde Contacto.
         </p>
       )}
+
+      <ArtistEmailNote>
+        <p>
+          Entraste con <span className="break-all text-white">{session?.user.email}</span>.{' '}
+          <button
+            type="button"
+            onClick={() => void signOut()} // RequireAuth sends them to /login and back here
+            className="text-accent underline-offset-4 transition-opacity hover:underline"
+          >
+            Usar otro correo
+          </button>
+        </p>
+      </ArtistEmailNote>
 
       <div className="grid gap-4 sm:grid-cols-2" role="group" aria-label="¿Cómo quieres empezar?">
         {(
