@@ -75,6 +75,8 @@ Migraciones en `supabase/migrations/` (aplicadas en orden):
 
 **SoundCloud semanal** (migración `20261213120000_soundcloud_weekly_sync.sql`): `sync_soundcloud()` lee el RSS público del sello y agrega lo nuevo a `media_embeds` (podcast sessions → `podcast`; specials, premieres y lanzamientos → `specials`), lo más reciente arriba. Corre los viernes 18:00 de Bogotá con `pg_cron`. Solo agrega: cada pista se importa una vez (`soundcloud_synced`), así que lo que se edite, oculte, reordene o elimine en Gestión no vuelve. Correr ya: `select public.sync_soundcloud();` · historial: `select * from cron.job_run_details order by start_time desc;`
 
+**Bandcamp** (Gestión → Record Label → Bandcamp): se publica pegando el código de «Share / Embed»; de ahí salen el disco, el título y el artista, y el reproductor se rearma con el estilo del sitio. Avisa si el disco ya está en la lista (visible u oculto). No hay sincronización automática a propósito: Bandcamp bloquea y prohíbe la lectura automatizada en sus normas de uso, y su API para sellos solo cubre ventas y pedidos.
+
 **Cómo aplicar** (elige una):
 - Dashboard → SQL Editor → pegar cada archivo en orden.
 - Management API (lo que se usó): `POST https://api.supabase.com/v1/projects/{ref}/database/query` con un access token.

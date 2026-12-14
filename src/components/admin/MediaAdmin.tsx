@@ -18,6 +18,8 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import ConfirmDialog from '../ConfirmDialog'
 import {
+  bandcampCredit,
+  bandcampRelease,
   buildEmbedUrl,
   createMediaEmbed,
   deleteMediaEmbed,
@@ -42,6 +44,7 @@ type Copy = {
   metaLabel: string
   metaPlaceholder: string
   titlePlaceholder: string
+  sourceLabel: string
   sourcePlaceholder: string
   note: string
   deleteTitle: string
@@ -58,6 +61,7 @@ const COPY: Record<MediaSection, Copy> = {
     titlePlaceholder: 'Podcast Sessions',
     metaLabel: 'Invitado / artista',
     metaPlaceholder: 'Tepé',
+    sourceLabel: 'Enlace',
     sourcePlaceholder: 'https://soundcloud.com/noidcol/no-id-podcast-sessions-…',
     note: 'Pega el link del episodio en SoundCloud (o el código <iframe> de «Compartir → Insertar»). Se genera el reproductor automáticamente.',
     deleteTitle: 'ELIMINAR PODCAST',
@@ -72,20 +76,60 @@ const COPY: Record<MediaSection, Copy> = {
     titlePlaceholder: 'Specials 003 / Premiere / Collection…',
     metaLabel: 'Artista',
     metaPlaceholder: 'I-AM',
-    sourcePlaceholder: 'https://soundcloud.com/noidcol/… (o link de Bandcamp)',
-    note: 'Pega el link de SoundCloud o Bandcamp (o el código <iframe> de «Compartir → Insertar»). Se genera el reproductor automáticamente.',
+    sourceLabel: 'Enlace',
+    sourcePlaceholder: 'https://soundcloud.com/noidcol/… (o código de Bandcamp)',
+    note: 'Pega el link de SoundCloud o el código <iframe> de Bandcamp («Share / Embed»). Se genera el reproductor automáticamente.',
     deleteTitle: 'ELIMINAR PUBLICACIÓN',
   },
+  bandcamp: {
+    heading: 'BANDCAMP',
+    newLabel: '+ Nuevo disco',
+    publishLabel: 'Publicar disco',
+    emptyText: 'AÚN NO HAY DISCOS. PUBLICA EL PRIMERO.',
+    hint: 'la landing muestra los 3 primeros, Record Label todos',
+    titleLabel: 'Título *',
+    titlePlaceholder: 'Various Artists II',
+    metaLabel: 'Artista',
+    metaPlaceholder: 'Tav Shvi',
+    sourceLabel: 'Código de Bandcamp',
+    sourcePlaceholder: '<iframe … src="https://bandcamp.com/EmbeddedPlayer/album=…',
+    note: 'En Bandcamp abre el disco → «Share / Embed» → «Embed this album» → elige cualquier estilo, copia el código y pégalo aquí completo. El título y el artista se llenan solos.',
+    deleteTitle: 'ELIMINAR DISCO',
+  },
+}
+
+/** Why a pasted source can't be used, or null if it's fine. */
+function sourceProblem(section: MediaSection, source: string, others: AdminEmbed[]): string | null {
+  const built = buildEmbedUrl(source)
+  if (section !== 'bandcamp') {
+    return built ? null : 'No reconocí el link. Pega una URL de SoundCloud o el código de Bandcamp.'
+  }
+  if (built?.platform === 'soundcloud') {
+    return 'Ese link es de SoundCloud. Aquí van los discos de Bandcamp.'
+  }
+  if (!built) {
+    return /bandcamp\.com/i.test(source)
+      ? 'Ese es el link del disco y hace falta el código: en Bandcamp, «Share / Embed» → «Embed this album» → copia todo el código.'
+      : 'No reconocí el código. Cópialo completo desde «Share / Embed» en Bandcamp.'
+  }
+  const release = bandcampRelease(built.embed_url)
+  const same = others.find((e) => bandcampRelease(e.embed_url) === release)
+  if (!same) return null
+  return same.active
+    ? `Ese disco ya está publicado: ${same.title}.`
+    : `Ese disco ya está en la lista, pero oculto: ${same.title}. Dale «Mostrar».`
 }
 
 function MediaForm({
   section,
   initial,
+  items,
   onSaved,
   onCancel,
 }: {
   section: MediaSection
   initial?: AdminEmbed
+  items: AdminEmbed[]
   onSaved: () => void
   onCancel: () => void
 }) {
@@ -98,12 +142,31 @@ function MediaForm({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const preview = source ? buildEmbedUrl(source) : null
+  const others = items.filter((e) => e.id !== initial?.id)
+  const problem = source.trim() ? sourceProblem(section, source, others) : null
+  const preview = source.trim() && !problem ? buildEmbedUrl(source) : null
+
+  // Bandcamp's code names the release: fill the fields, but never over
+  // something typed by hand
+  const [filled, setFilled] = useState({ title: '', artist: '' })
+  const onSource = (value: string) => {
+    setSource(value)
+    setError(null)
+    const credit = section === 'bandcamp' ? bandcampCredit(value) : null
+    if (!credit) return
+    if (!title.trim() || title === filled.title) setTitle(credit.title)
+    if (!meta.trim() || meta === filled.artist) setMeta(credit.artist)
+    setFilled(credit)
+  }
 
   const save = async () => {
-    if (!initial && !source.trim()) return setError('Pega el enlace (SoundCloud o Bandcamp).')
-    if (source.trim() && !buildEmbedUrl(source))
-      return setError('No reconocí el link. Pega una URL de SoundCloud o Bandcamp.')
+    if (!initial && !source.trim()) {
+      return setError(
+        section === 'bandcamp' ? 'Pega el código de Bandcamp.' : 'Pega el enlace (SoundCloud o Bandcamp).',
+      )
+    }
+    if (problem) return setError(problem)
+    if (section === 'bandcamp' && !title.trim()) return setError('Escribe el título del disco.')
     setSaving(true)
     setError(null)
     try {
@@ -119,15 +182,37 @@ function MediaForm({
     }
   }
 
+  const sourceField = (
+    <div className="flex flex-col gap-2">
+      <label className={labelClass}>
+        {initial ? `Reemplazar ${c.sourceLabel.toLowerCase()} (opcional)` : `${c.sourceLabel} *`}
+      </label>
+      <input
+        className={inputClass}
+        value={source}
+        onChange={(e) => onSource(e.target.value)}
+        placeholder={c.sourcePlaceholder}
+        aria-label={c.sourceLabel}
+      />
+      <p className="text-[9px] uppercase leading-relaxed tracking-[0.2em] text-white/35">{c.note}</p>
+    </div>
+  )
+
   return (
     <div className="noid-card flex flex-col gap-5 p-6">
+      {/* the code fills title and artist, so it goes first */}
+      {section === 'bandcamp' && sourceField}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label className={labelClass}>{c.titleLabel}</label>
           <input
             className={inputClass}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value)
+              setError(null)
+            }}
             placeholder={c.titlePlaceholder}
           />
         </div>
@@ -142,19 +227,11 @@ function MediaForm({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label className={labelClass}>{initial ? 'Reemplazar enlace (opcional)' : 'Enlace *'}</label>
-        <input
-          className={inputClass}
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-          placeholder={c.sourcePlaceholder}
-        />
-        <p className="text-[9px] uppercase leading-relaxed tracking-[0.2em] text-white/35">{c.note}</p>
-      </div>
+      {section !== 'bandcamp' && sourceField}
 
       {preview && (
-        <div className="border border-white/10">
+        // Bandcamp's player is mostly artwork: show it at its real card width
+        <div className={`border border-white/10 ${preview.platform === 'bandcamp' ? 'w-full max-w-[304px]' : ''}`}>
           <iframe
             src={preview.embed_url}
             title="Vista previa"
@@ -167,7 +244,11 @@ function MediaForm({
         </div>
       )}
 
-      {error && <p className="text-xs tracking-[0.1em] text-accent">{error}</p>}
+      {(error ?? (section === 'bandcamp' ? problem : null)) && (
+        <p role="alert" className="text-xs leading-relaxed tracking-[0.1em] text-accent">
+          {error ?? problem}
+        </p>
+      )}
 
       <div className="flex gap-3">
         <button onClick={() => void save()} disabled={saving} className="noid-button disabled:opacity-40">
@@ -342,6 +423,7 @@ export default function MediaAdmin({ section }: { section: MediaSection }) {
       {creating && (
         <MediaForm
           section={section}
+          items={items ?? []}
           onSaved={() => {
             setCreating(false)
             reload()
@@ -365,6 +447,7 @@ export default function MediaAdmin({ section }: { section: MediaSection }) {
                 <MediaForm
                   section={section}
                   initial={e}
+                  items={items}
                   onSaved={() => {
                     setEditing(null)
                     reload()

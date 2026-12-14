@@ -183,7 +183,7 @@ export type AdminEmbed = {
 const EMBED_COLS = 'id, platform, title, meta, embed_url, height, active, position, created_at'
 
 /** A Record Label content section that is uploaded/managed from Gestión. */
-export type MediaSection = 'podcast' | 'specials'
+export type MediaSection = 'podcast' | 'specials' | 'bandcamp'
 
 /** Media in a section, in display order (position asc, 0 = first/top). */
 export async function fetchMediaAdmin(section: MediaSection): Promise<AdminEmbed[]> {
@@ -221,10 +221,39 @@ export function buildEmbedUrl(
       height: 280,
     }
   }
-  if (/bandcamp\.com\/EmbeddedPlayer/i.test(src)) {
-    return { embed_url: src, platform: 'bandcamp', height: 654 }
+  // Bandcamp: keep only the release id and rebuild the player in the site's own
+  // style, so whatever look was picked in Share / Embed ends up the same here
+  if (/bandcamp/i.test(trimmed)) {
+    const album = src.match(/\balbum=(\d+)/i)?.[1]
+    const track = src.match(/\btrack=(\d+)/i)?.[1]
+    if (!album && !track) return null
+    // the code's own height fits its tracklist; without one, the usual EP card
+    const given = Number(trimmed.match(/height\s*[:=]\s*["']?(\d+)/i)?.[1])
+    const fits = given >= 480 && given <= 1200 && !/tracklist=false/i.test(src)
+    return {
+      embed_url: `https://bandcamp.com/EmbeddedPlayer/${album ? `album=${album}` : `track=${track}`}/size=large/bgcol=333333/linkcol=9a64ff/transparent=true/`,
+      platform: 'bandcamp',
+      height: album ? (fits ? given : 654) : 470,
+    }
   }
   return null
+}
+
+/** The release a Bandcamp player URL points to, e.g. "album=2060091611". */
+export function bandcampRelease(embedUrl: string): string | null {
+  return embedUrl.match(/bandcamp\.com\/EmbeddedPlayer\/.*?((?:album|track)=\d+)/i)?.[1] ?? null
+}
+
+/** Title and artist from the credit inside Bandcamp's embed code:
+ *  `<iframe …><a href="…">Title by Artist</a></iframe>`. */
+export function bandcampCredit(code: string): { title: string; artist: string } | null {
+  const inner = code.match(/<a\b[^>]*>([\s\S]*?)<\/a>/i)?.[1]
+  if (!inner) return null
+  const text = new DOMParser().parseFromString(inner, 'text/html').body.textContent?.trim() ?? ''
+  if (!text) return null
+  // last separator: the title may contain one too ("de" = Bandcamp in Spanish)
+  const m = text.match(/^(.+) by (.+)$/i) ?? text.match(/^(.+) de (.+)$/i)
+  return m ? { title: m[1].trim(), artist: m[2].trim() } : { title: text, artist: '' }
 }
 
 export type MediaInput = {

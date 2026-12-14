@@ -19,6 +19,7 @@ const TABS: { id: Tab; label: string }[] = [
 const MEDIA_TABS: { id: MediaSection; label: string }[] = [
   { id: 'podcast', label: 'Podcast' },
   { id: 'specials', label: 'NO.ID Specials' },
+  { id: 'bandcamp', label: 'Bandcamp' },
 ]
 
 export default function Gestion() {
