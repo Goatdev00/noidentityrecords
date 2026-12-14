@@ -69,6 +69,10 @@ Migraciones en `supabase/migrations/` (aplicadas en orden):
 
 **Orden del catálogo** (sin migración: usa `artists.position`, que el guard ya reserva al sello): con la cuenta del sello (admin/super), `/artistas` muestra **Ordenar** → la misma grilla de fotos se vuelve arrastrable (mouse, mantener presionado en el celular, o teclado: espacio + flechas + espacio) y cada cambio se guarda solo (solo se escriben las filas que cambian; si falla, vuelve al último orden guardado). Gestión → Artistas tiene "Cambiar orden ↗" y lista en el mismo orden. Mientras el sello no ordene una categoría, todos quedan en `position = 0` y se ven A–Z; una vez ordenada, lo que entra (perfil aprobado, creado por el sello o movido de categoría) va al final.
 
+**Registro de artistas y fotos**: al crear cuenta (`/login`) y en `/perfil/artista` se pide usar el mismo correo de Spotify for Artists o SoundCloud (`ArtistEmailNote`), para poder verificar identidad si hace falta; es un mensaje, no bloquea. Las fotos de perfil (cuenta y artista) aceptan cualquier imagen que el navegador pueda abrir: `PhotoCropper` la encuadra y la exporta a JPG cuadrado de máx. 1000 px antes de subirla, así que forma y peso originales no importan (HEIC solo abre en Safari/iOS).
+
+**SoundCloud semanal** (migración `20261213120000_soundcloud_weekly_sync.sql`): `sync_soundcloud()` lee el RSS público del sello y agrega lo nuevo a `media_embeds` (podcast sessions → `podcast`; specials, premieres y lanzamientos → `specials`), lo más reciente arriba. Corre los viernes 18:00 de Bogotá con `pg_cron`. Solo agrega: cada pista se importa una vez (`soundcloud_synced`), así que lo que se edite, oculte, reordene o elimine en Gestión no vuelve. Correr ya: `select public.sync_soundcloud();` · historial: `select * from cron.job_run_details order by start_time desc;`
+
 **Cómo aplicar** (elige una):
 - Dashboard → SQL Editor → pegar cada archivo en orden.
 - Management API (lo que se usó): `POST https://api.supabase.com/v1/projects/{ref}/database/query` con un access token.
