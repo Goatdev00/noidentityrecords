@@ -343,6 +343,22 @@ export async function reviewClaim(claimId: string, approve: boolean): Promise<vo
   if (error) throw error
 }
 
+/** Welcome + how-to email to the profile's owner (welcome-artist Edge
+ *  Function). Goes out once per profile unless the label asks for it `again`.
+ *  Returns the address it went to, or null if it had already been sent. */
+export async function sendArtistWelcome(artistId: string, again = false): Promise<string | null> {
+  const { data, error } = await supabase.functions.invoke('welcome-artist', {
+    body: { artist_id: artistId, again },
+  })
+  if (error) {
+    const res = (error as { context?: unknown }).context
+    const body = res instanceof Response ? await res.json().catch(() => null) : null
+    throw new Error(body?.error ?? 'No hubo respuesta del servicio de correo.')
+  }
+  const { status, to } = data as { status: 'sent' | 'already'; to: string }
+  return status === 'sent' ? to : null
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 /** Accent/case-insensitive form for search ("tepe" finds "Tepé", "zepol" ZĒPØL). */

@@ -15,6 +15,7 @@ import {
   fetchPendingClaims,
   foldText,
   reviewClaim,
+  sendArtistWelcome,
   setArtistKind,
   setArtistStatus,
   toArtistInput,
@@ -48,6 +49,7 @@ export default function ArtistsAdmin() {
   const [claims, setClaims] = useState<PendingClaim[]>([])
   const [loadError, setLoadError] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [mailNotice, setMailNotice] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [editing, setEditing] = useState<AdminArtist | 'new' | null>(null)
   const [toDelete, setToDelete] = useState<AdminArtist | null>(null)
@@ -70,14 +72,40 @@ export default function ArtistsAdmin() {
     void reload()
   }, [reload])
 
-  const run = async (id: string, fn: () => Promise<void>) => {
+  const run = async (id: string, fn: () => Promise<void>, after?: () => Promise<void>) => {
     setBusyId(id)
     setError(null)
+    setMailNotice(null)
     try {
       await fn()
       await reload()
+      await after?.()
     } catch (e) {
       setError(artistErrorMessage(e))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  /** Accepting an artist stands even if the email fails: say so and leave the
+   *  "Enviar bienvenida" button as the way to retry. */
+  const welcome = async (artistId: string) => {
+    try {
+      const to = await sendArtistWelcome(artistId)
+      if (to) setMailNotice(`Correo de bienvenida enviado a ${to}`)
+    } catch (e) {
+      setMailNotice(
+        `El perfil quedó aprobado, pero el correo de bienvenida no salió. ${(e as Error).message} Reintenta con “Enviar bienvenida” en el catálogo.`,
+      )
+    }
+  }
+  const welcomeAgain = async (artistId: string) => {
+    setBusyId(artistId)
+    setMailNotice(null)
+    try {
+      setMailNotice(`Correo de bienvenida enviado a ${await sendArtistWelcome(artistId, true)}`)
+    } catch (e) {
+      setMailNotice(`El correo de bienvenida no salió. ${(e as Error).message}`)
     } finally {
       setBusyId(null)
     }
@@ -202,7 +230,7 @@ export default function ArtistsAdmin() {
                   <button
                     type="button"
                     disabled={busyId !== null}
-                    onClick={() => void run(c.id, () => reviewClaim(c.id, true))}
+                    onClick={() => void run(c.id, () => reviewClaim(c.id, true), () => welcome(c.artist_id))}
                     className={`${actionBtn} text-accent hover:text-white`}
                   >
                     Aprobar
@@ -241,7 +269,11 @@ export default function ArtistsAdmin() {
                       type="button"
                       disabled={busyId !== null}
                       onClick={() =>
-                        void run(a.id, () => setArtistStatus(a.id, 'approved', endPosition(artists, a.kind)))
+                        void run(
+                          a.id,
+                          () => setArtistStatus(a.id, 'approved', endPosition(artists, a.kind)),
+                          a.user_id ? () => welcome(a.id) : undefined,
+                        )
                       }
                       className={`${actionBtn} text-accent hover:text-white`}
                     >
@@ -314,8 +346,11 @@ export default function ArtistsAdmin() {
                     type="button"
                     disabled={busyId !== null}
                     onClick={() =>
-                      void run(a.id, () =>
-                        setArtistStatus(a.id, a.status === 'approved' ? 'hidden' : 'approved'),
+                      void run(
+                        a.id,
+                        () => setArtistStatus(a.id, a.status === 'approved' ? 'hidden' : 'approved'),
+                        // a rejected profile shown later is accepted here (sent once only)
+                        a.status === 'hidden' && a.user_id ? () => welcome(a.id) : undefined,
                       )
                     }
                     className={actionBtn}
@@ -334,6 +369,16 @@ export default function ArtistsAdmin() {
                   >
                     → {KIND_LABEL[otherKind(a.kind)].plural}
                   </button>
+                  {a.user_id && a.status === 'approved' && (
+                    <button
+                      type="button"
+                      disabled={busyId !== null}
+                      onClick={() => void welcomeAgain(a.id)}
+                      className={actionBtn}
+                    >
+                      Enviar bienvenida
+                    </button>
+                  )}
                   {a.user_id && (
                     <button
                       type="button"
@@ -358,6 +403,20 @@ export default function ArtistsAdmin() {
           ))}
         </ul>
       </section>
+
+      {/* fixed: the row that triggered it can be far down the catalog */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+        {mailNotice && (
+          <div className="pointer-events-auto flex max-w-xl items-start gap-5 border border-white/20 bg-black px-5 py-4">
+            <p className="min-w-0 text-xs leading-relaxed tracking-[0.05em] text-white [overflow-wrap:anywhere]">
+              {mailNotice}
+            </p>
+            <button type="button" onClick={() => setMailNotice(null)} className={`${actionBtn} shrink-0 leading-relaxed`}>
+              Cerrar
+            </button>
+          </div>
+        )}
+      </div>
 
       <ConfirmDialog
         open={toDelete !== null}
