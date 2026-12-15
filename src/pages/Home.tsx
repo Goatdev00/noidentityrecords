@@ -19,30 +19,24 @@ import ArtistThumb from '../components/artists/ArtistThumb'
  *  sections can run edge to edge, as in the redesign. */
 const COLUMN = 'mx-auto w-full max-w-5xl px-5 md:px-8'
 
-/** Section: heading on the left + a quiet "ver todo" link. The heading itself
- *  also opens the section. Headings are the aquamarine `noid-heading`, except
- *  merch, which keeps the grey label. */
+/** Section: aquamarine heading on the left + a quiet "ver todo" link. The
+ *  heading itself also opens the section. */
 function Section({
   label,
   to,
-  grey = false,
   className = '',
   children,
 }: {
   label: string
   to: string
-  grey?: boolean
   className?: string
   children: ReactNode
 }) {
   return (
     <section aria-label={label} className={`flex flex-col gap-8 ${className}`}>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className={`${grey ? 'noid-label' : 'noid-heading'} pl-1`}>
-          <Link
-            to={to}
-            className={`transition-[color,opacity] duration-300 ${grey ? 'hover:text-white' : 'hover:opacity-70'}`}
-          >
+        <h2 className="noid-heading pl-1">
+          <Link to={to} className="transition-opacity duration-300 hover:opacity-70">
             {label}
           </Link>
         </h2>
@@ -204,7 +198,7 @@ export default function Home() {
         />
         <div aria-hidden="true" className="mt-10 h-[3px] w-2/3 max-w-[460px] bg-white/25 md:mt-12" />
 
-        <Section label="MERCH" to="/merch" grey className="mt-12 w-full">
+        <Section label="MERCH" to="/merch" className="mt-12 w-full">
           {products === null ? (
             <Loading className="min-h-[200px]" />
           ) : merchPreview.length > 0 ? (
