@@ -10,6 +10,9 @@
   --color-void: #000000;
   --color-void-core: #1a1a1a;
   --color-accent: #9a64ff;
+  /* 2026-12 redesign (NOIDENTITYWEB.pdf): aquamarine details — home section
+     headings and the course carousel arrows. Use sparingly. */
+  --color-aqua: #16c0b6;
 
   /* type — Horizon local-first with Syncopate fallback, as in the original */
   --font-body: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
@@ -121,6 +124,24 @@
     .noid-label {
       font-size: 1.25rem;
       letter-spacing: 0.8em;
+    }
+  }
+
+  /* home section heading (redesign): bold, wide, aquamarine */
+  .noid-heading {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.2;
+    letter-spacing: 0.3em;
+    color: var(--color-aqua);
+  }
+
+  @media (min-width: 768px) {
+    .noid-heading {
+      font-size: 1.625rem;
+      letter-spacing: 0.45em;
     }
   }
 

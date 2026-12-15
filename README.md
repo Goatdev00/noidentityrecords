@@ -46,6 +46,9 @@ Tokens en `src/index.css` (`@theme` de Tailwind 4 → CSS variables):
 - Jerarquía por **opacidad**, no por color (100% texto, ~40% etiquetas, 30–60% metadatos).
 - Tarjetas con borde `rgba(255,255,255,0.05)` → `0.2` en hover + `translateY(-5px)`.
 - Transiciones `cubic-bezier(0.16, 1, 0.3, 1)`. Acento `#9a64ff` solo en detalles.
+- **Aguamarina `#16c0b6`** (`--color-aqua`, rediseño de `NOIDENTITYWEB.pdf`, dic 2026): solo en los títulos de sección del inicio (`.noid-heading`, Syncopate 700) y en las flechas triangulares del carrusel de cursos.
+- **Inicio** (en este orden): curso destacado → próximo evento → logo + barra → Merch (título gris) → «NO.IDENTITY RECORDS» → línea → Record Label → línea → Academia (el curso otra vez; con varios cursos muestra uno distinto al de arriba) → Artistas (4 productores en el orden de Gestión, primero los que tienen foto) → Podcast.
+- **Buscadores** (`src/lib/search.ts`, `searchRank`): ignoran mayúsculas, tildes, espacios y signos, leen números como letras (`l0l4` = `lola`) y aguantan errores de tipeo (1 letra en palabras de 4–6, 2 en 7–9); ordenan exacto → empieza igual → contiene → parecido. Se usan en el catálogo (busca en Productores y Artistas a la vez), Gestión → Artistas, vincular perfil, Inscritos y Mailing.
 - Luz que sigue el cursor (200px, `mix-blend-mode: screen`) — solo desktop, respeta `prefers-reduced-motion`.
 
 ## Base de datos (Supabase)

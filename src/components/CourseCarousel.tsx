@@ -5,21 +5,32 @@ import type { CourseSummary } from '../lib/academia'
 const ROTATE_MS = 8000
 const SWIPE_PX = 50
 
-function Chevron({ dir }: { dir: 'left' | 'right' }) {
+/** Solid aquamarine triangle (redesign, NOIDENTITYWEB.pdf). */
+function Triangle({ dir }: { dir: 'left' | 'right' }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
-      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    <svg width="26" height="30" viewBox="0 0 26 30" fill="currentColor" aria-hidden="true">
+      <path d={dir === 'left' ? 'M0 15L26 0v30z' : 'M26 15L0 30V0z'} />
     </svg>
   )
 }
 
 /**
- * Home's featured course: starts on a random published course on every
- * visit, cross-fades to the next one every few seconds (paused on hover/focus
- * and for reduced-motion users) and has two quiet arrows to move by hand.
- * With a single course it's just the card.
+ * Home's course carousel: cross-fades to the next course every few seconds
+ * (paused on hover/focus and for reduced-motion users) and has two
+ * aquamarine arrows to move by hand — beside the card on wide screens, over
+ * its top corners on phones. Starts on `start` (the home page shows it twice
+ * and offsets the second copy) or on a random course. With a single course
+ * it's just the card.
  */
-export default function CourseCarousel({ courses }: { courses: CourseSummary[] }) {
+export default function CourseCarousel({
+  courses,
+  start,
+  label = 'Cursos',
+}: {
+  courses: CourseSummary[]
+  start?: number
+  label?: string
+}) {
   const n = courses.length
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -27,10 +38,10 @@ export default function CourseCarousel({ courses }: { courses: CourseSummary[] }
   const slides = useRef<(HTMLDivElement | null)[]>([])
   const touchX = useRef<number | null>(null)
 
-  // a different course each visit
+  // a different course each visit (or the one the page asks for)
   useEffect(() => {
-    if (n > 1) setIndex(Math.floor(Math.random() * n))
-  }, [n])
+    if (n > 1) setIndex(start === undefined ? Math.floor(Math.random() * n) : ((start % n) + n) % n)
+  }, [n, start])
 
   // only the visible card is focusable / clickable
   useEffect(() => {
@@ -66,17 +77,18 @@ export default function CourseCarousel({ courses }: { courses: CourseSummary[] }
   if (n === 0) return null
   if (n === 1) return <CourseCard course={courses[0]} />
 
-  // phones: up in the cover area (the title block fills the card's middle);
-  // desktop: vertically centred on the edges
+  // phones: over the cover's top corners (the title block fills the card's
+  // middle); md: on the card's edges, vertically centred; xl: beside the
+  // card, in a gutter that reaches into the page margin
   const arrow =
-    'absolute top-6 z-20 flex h-11 w-11 items-center justify-center rounded-full text-white/35 transition-colors duration-300 hover:bg-black/30 hover:text-white focus-visible:text-white md:top-1/2 md:-translate-y-1/2'
+    'absolute top-5 z-20 flex h-11 w-11 items-center justify-center text-aqua drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition-[opacity,scale] duration-300 hover:scale-110 hover:opacity-100 md:top-1/2 md:-translate-y-1/2 md:opacity-90'
 
   return (
     <div
       role="region"
       aria-roledescription="carrusel"
-      aria-label="Cursos"
-      className="relative"
+      aria-label={label}
+      className="relative xl:-mx-24 xl:px-24"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -96,7 +108,7 @@ export default function CourseCarousel({ courses }: { courses: CourseSummary[] }
         if (Math.abs(dx) >= SWIPE_PX) go(dx < 0 ? 1 : -1, true)
       }}
     >
-      <div className="grid">
+      <div className="grid grid-cols-1">
         {courses.map((c, i) => (
           <div
             key={c.id}
@@ -107,7 +119,7 @@ export default function CourseCarousel({ courses }: { courses: CourseSummary[] }
             aria-roledescription="curso"
             aria-label={`${i + 1} de ${n}`}
             aria-hidden={i !== index}
-            className={`[grid-area:1/1] transition-opacity duration-700 ease-noid ${
+            className={`min-w-0 [grid-area:1/1] transition-opacity duration-700 ease-noid ${
               i === index ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
@@ -116,11 +128,11 @@ export default function CourseCarousel({ courses }: { courses: CourseSummary[] }
         ))}
       </div>
 
-      <button type="button" onClick={() => go(-1, true)} aria-label="Curso anterior" className={`${arrow} left-2 md:left-3`}>
-        <Chevron dir="left" />
+      <button type="button" onClick={() => go(-1, true)} aria-label="Curso anterior" className={`${arrow} left-2 md:left-3 xl:left-4`}>
+        <Triangle dir="left" />
       </button>
-      <button type="button" onClick={() => go(1, true)} aria-label="Curso siguiente" className={`${arrow} right-2 md:right-3`}>
-        <Chevron dir="right" />
+      <button type="button" onClick={() => go(1, true)} aria-label="Curso siguiente" className={`${arrow} right-2 md:right-3 xl:right-4`}>
+        <Triangle dir="right" />
       </button>
 
       <p aria-live="polite" className="sr-only">
