@@ -14,20 +14,29 @@ export type ProductSummary = {
   images: string[]
 }
 
+/** Catalog card: the summary plus whether every size is out of stock. */
+export type ProductCard = ProductSummary & { soldOut: boolean }
+
+/** Same rule as the product page: sizes exist and none has stock. */
+export const isSoldOut = (variants: { stock: number }[]) =>
+  variants.length > 0 && variants.every((v) => v.stock <= 0)
+
 export type ProductDetail = ProductSummary & {
   description: string | null
   variants: ProductVariant[]
 }
 
 /** Active products for the catalog (RLS already hides inactive ones). */
-export async function fetchProducts(): Promise<ProductSummary[]> {
+export async function fetchProducts(): Promise<ProductCard[]> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, slug, name, price_cop, images')
+    .select('id, slug, name, price_cop, images, variants:product_variants(stock)')
     .eq('active', true)
     .order('created_at', { ascending: false })
   if (error) throw error
-  return (data ?? []) as ProductSummary[]
+  return ((data ?? []) as unknown as (ProductSummary & { variants: { stock: number }[] | null })[]).map(
+    ({ variants, ...p }) => ({ ...p, soldOut: isSoldOut(variants ?? []) }),
+  )
 }
 
 export async function fetchProductBySlug(slug: string): Promise<ProductDetail | null> {

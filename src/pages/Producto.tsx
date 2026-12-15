@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
-import { fetchProductBySlug, type ProductDetail, type ProductVariant } from '../lib/merch'
+import { fetchProductBySlug, isSoldOut, type ProductDetail, type ProductVariant } from '../lib/merch'
 import { formatCOP } from '../lib/format'
 import { useCart } from '../lib/cart'
 
@@ -63,7 +63,7 @@ export default function Producto() {
 
   const { product } = state
   const images = product.images.length > 0 ? product.images : [null]
-  const soldOut = product.variants.length > 0 && product.variants.every((v) => v.stock <= 0)
+  const soldOut = isSoldOut(product.variants)
   const canAdd = variant !== null && variant.stock > 0
 
   const onAdd = () => {

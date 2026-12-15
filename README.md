@@ -80,6 +80,8 @@ Migraciones en `supabase/migrations/` (aplicadas en orden):
 
 **Links y pistas del perfil de artista** (migración `20261214120000_artist_links_any.sql`): los links aceptan cualquier dirección web (también acortadas o dentro de un texto de "compartir"), un correo (se guarda como `mailto:`) o un número (botón de WhatsApp, `wa.me`); cada uno lleva el nombre que el artista quiera. Las pistas aceptan cualquier link de SoundCloud: los cortos (`on.soundcloud.com`) y los de celular no suenan en el reproductor, así que el formulario le pregunta a SoundCloud (oEmbed) a qué pista apuntan y guarda `api.soundcloud.com/tracks/{id}` con el título. La migración amplía `artists_guard` y repara lo que ya estaba guardado así.
 
+**Merch agotado**: un producto con tallas y todas en stock 0 se muestra como **AGOTADO** (en las tarjetas reemplaza el precio; en el detalle el botón queda deshabilitado). Para abrir ventas basta con darle stock a una talla en Gestión → Merch. Las camisetas Estrella Negra/Blanca (`20261215120000_merch_estrella.sql`) tienen sus fotos en `public/merch/<slug>/` (se sirven desde el propio sitio) y un precio provisional de 120.000.
+
 **Bandcamp** (Gestión → Record Label → Bandcamp): se publica pegando el código de «Share / Embed»; de ahí salen el disco, el título y el artista, y el reproductor se rearma con el estilo del sitio. Avisa si el disco ya está en la lista (visible u oculto). No hay sincronización automática a propósito: Bandcamp bloquea y prohíbe la lectura automatizada en sus normas de uso, y su API para sellos solo cubre ventas y pedidos.
 
 **Cómo aplicar** (elige una):

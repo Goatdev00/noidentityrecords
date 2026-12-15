@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchPublishedCourses, type CourseSummary } from '../lib/academia'
-import { fetchProducts, type ProductSummary } from '../lib/merch'
+import { fetchProducts, type ProductCard } from '../lib/merch'
 import { supabase } from '../lib/supabase'
 import {
   MEDIA_EMBEDS,
@@ -69,7 +69,7 @@ function Loading({ className }: { className: string }) {
 
 export default function Home() {
   const [courses, setCourses] = useState<CourseSummary[] | null>(null)
-  const [products, setProducts] = useState<ProductSummary[] | null>(null)
+  const [products, setProducts] = useState<ProductCard[] | null>(null)
   const [embeds, setEmbeds] = useState<MediaEmbed[]>(MEDIA_EMBEDS)
   const [artists, setArtists] = useState<ArtistCard[]>([])
 
@@ -188,7 +188,9 @@ export default function Home() {
                     <p className="truncate text-[11px] uppercase tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
                       {p.name}
                     </p>
-                    <p className="text-[10px] tracking-[0.2em] text-white/40">{formatCOP(p.price_cop)}</p>
+                    <p className="text-[10px] tracking-[0.2em] text-white/40">
+                      {p.soldOut ? 'AGOTADO' : formatCOP(p.price_cop)}
+                    </p>
                   </div>
                 </Link>
               ))}
