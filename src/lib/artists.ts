@@ -399,12 +399,87 @@ export function normalizeUrl(raw: string): string | null {
   }
 }
 
-export function isSoundcloudUrl(url: string): boolean {
-  return /^https:\/\/(www\.|m\.|on\.)?soundcloud\.com\/\S+$/i.test(url)
+/** The web address inside whatever was pasted: share texts from apps often
+ *  come as "Escucha X en #SoundCloud https://on.soundcloud.com/…". */
+function extractUrl(raw: string): string | null {
+  const s = raw.trim()
+  if (!s) return null
+  const found = s.match(/https?:\/\/[^\s<>"']+/i)?.[0] ?? (/\s/.test(s) ? null : s)
+  return found ? normalizeUrl(found.replace(/[).,;!?]+$/, '')) : null
+}
+
+const EMAIL_RE = /^[^\s@/?#]+@[^\s@/?#]+\.[^\s@/?#]{2,}$/
+
+/** A pasted link, email or phone → what the profile button opens: emails
+ *  become mailto:, phone numbers become WhatsApp (wa.me). */
+export function parseLink(raw: string): { url: string } | { error: string } {
+  const s = raw.trim().replace(/^mailto:/i, '')
+  if (!s) return { error: 'Pega un link, un correo o un número de WhatsApp.' }
+  if (EMAIL_RE.test(s)) return { url: `mailto:${s}` }
+  if (/^\+?[\d\s().-]+$/.test(s)) {
+    const digits = s.replace(/\D/g, '')
+    if (s.startsWith('+') && digits.length >= 8 && digits.length <= 15) return { url: `https://wa.me/${digits}` }
+    // a Colombian cell number written without +57
+    if (/^3\d{9}$/.test(digits)) return { url: `https://wa.me/57${digits}` }
+    return { error: 'Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567.' }
+  }
+  const url = extractUrl(s)
+  return url ? { url } : { error: 'No encontramos un link ahí. Pega la dirección completa, un correo o un número.' }
+}
+
+/** How a saved link reads in the editor (the email or number, not mailto:). */
+export function linkDisplay(url: string): string {
+  if (url.startsWith('mailto:')) return url.slice(7)
+  const wa = url.match(/^https:\/\/wa\.me\/(\d+)$/)
+  return wa ? `+${wa[1]}` : url
+}
+
+const PLAYABLE_SC = /^https:\/\/api\.soundcloud\.com\/(tracks|playlists|users)\/\d+(\?secret_token=s-[A-Za-z0-9]+)?$/
+
+/** Any SoundCloud link (full, mobile, short, or inside a share text) → a URL
+ *  the SoundCloud player can play, plus the track's title. SoundCloud's oEmbed
+ *  tells which track a short link points to and whether it exists at all.
+ *  Throws an Error with a message for the person. */
+export async function resolveSoundcloud(raw: string): Promise<ArtistTrack> {
+  const url = extractUrl(raw)
+  const u = url ? new URL(url) : null
+  if (!u || !/(^|\.)soundcloud\.(com|app\.goo\.gl)$/i.test(u.hostname)) {
+    throw new Error('Pega un link de SoundCloud.')
+  }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '')
+  // full links play as they are once tracking (?utm_…, ?si=…) is dropped
+  const plain = host === 'soundcloud.com' || host === 'm.soundcloud.com' ? `https://soundcloud.com${u.pathname.replace(/\/+$/, '')}` : null
+  if (plain === 'https://soundcloud.com') throw new Error('Pega el link de una pista, un set o un perfil.')
+
+  let res: Response
+  try {
+    res = await fetch(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url!)}`, {
+      signal: AbortSignal.timeout(10000),
+    })
+  } catch {
+    // SoundCloud unreachable: a full link still plays, a short one can't be checked
+    if (plain) return { url: plain }
+    throw new Error('No pudimos abrir ese link corto. Pega el link completo de la pista.')
+  }
+  if (res.status === 404 || res.status === 403) {
+    throw new Error('No encontramos eso en SoundCloud. Revisa el link y que la pista sea pública.')
+  }
+  if (!res.ok) {
+    if (plain) return { url: plain }
+    throw new Error('No pudimos abrir ese link corto. Pega el link completo de la pista.')
+  }
+  const data = (await res.json().catch(() => null)) as { title?: string; html?: string } | null
+  const title = data?.title?.trim().slice(0, 160) || undefined
+  if (plain) return { url: plain, title }
+  const src = data?.html?.match(/[?&]url=([^&"]+)/)?.[1]
+  const playable = src ? decodeURIComponent(src) : ''
+  if (!PLAYABLE_SC.test(playable)) throw new Error('No pudimos abrir ese link corto. Pega el link completo de la pista.')
+  return { url: playable, title }
 }
 
 /** Best-guess label for a pasted link, so most people never type one. */
 export function guessLinkLabel(url: string): string {
+  if (url.startsWith('mailto:')) return 'Correo'
   let host = ''
   try {
     host = new URL(url).hostname.replace(/^www\./, '')
@@ -414,7 +489,19 @@ export function guessLinkLabel(url: string): string {
   const known: [RegExp, string][] = [
     [/instagram\.com$/, 'Instagram'],
     [/soundcloud\.com$/, 'SoundCloud'],
-    [/spotify\.com$/, 'Spotify'],
+    [/spotify\.com$|spotify\.link$|spoti\.fi$/, 'Spotify'],
+    [/wa\.me$|whatsapp\.com$/, 'WhatsApp'],
+    [/music\.apple\.com$/, 'Apple Music'],
+    [/deezer\.com$|deezer\.page\.link$/, 'Deezer'],
+    [/tidal\.com$/, 'Tidal'],
+    [/twitch\.tv$/, 'Twitch'],
+    [/vimeo\.com$/, 'Vimeo'],
+    [/discogs\.com$/, 'Discogs'],
+    [/threads\.(net|com)$/, 'Threads'],
+    [/beacons\.ai$/, 'Beacons'],
+    [/drive\.google\.com$/, 'Google Drive'],
+    [/dropbox\.com$/, 'Dropbox'],
+    [/t\.me$/, 'Telegram'],
     [/bandcamp\.com$/, 'Bandcamp'],
     [/(^|\.)ra\.co$|residentadvisor\.net$/, 'Resident Advisor'],
     [/youtube\.com$|youtu\.be$/, 'YouTube'],

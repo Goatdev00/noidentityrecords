@@ -4,8 +4,9 @@ import {
   LIMITS,
   artistErrorMessage,
   guessLinkLabel,
-  isSoundcloudUrl,
-  normalizeUrl,
+  linkDisplay,
+  parseLink,
+  resolveSoundcloud,
   uploadArtistFile,
   type ArtistInput,
 } from '../../lib/artists'
@@ -37,7 +38,9 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [newLink, setNewLink] = useState('')
+  const [newLinkName, setNewLinkName] = useState('')
   const [newTrack, setNewTrack] = useState('')
+  const [findingTrack, setFindingTrack] = useState(false)
   const [docLabel, setDocLabel] = useState(DOC_LABELS[0])
   const photoRef = useRef<HTMLInputElement>(null)
   const docRef = useRef<HTMLInputElement>(null)
@@ -80,20 +83,32 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
 
   const addLink = () => {
     setError(null)
-    const url = normalizeUrl(newLink)
-    if (!url) return setError('Ese link no parece una dirección web válida.')
+    const parsed = parseLink(newLink)
+    if ('error' in parsed) return setError(parsed.error)
+    if (f.links.some((l) => l.url === parsed.url)) return setError('Ese link ya está en tu lista.')
     if (f.links.length >= LIMITS.links) return setError(`Máximo ${LIMITS.links} links.`)
-    set('links', [...f.links, { label: guessLinkLabel(url), url }])
+    const label = newLinkName.trim().slice(0, LIMITS.label) || guessLinkLabel(parsed.url)
+    set('links', [...f.links, { label, url: parsed.url }])
     setNewLink('')
+    setNewLinkName('')
   }
 
-  const addTrack = () => {
+  const addTrack = async () => {
     setError(null)
-    const url = normalizeUrl(newTrack)
-    if (!url || !isSoundcloudUrl(url)) return setError('Pega un link de SoundCloud (soundcloud.com/…).')
+    if (!newTrack.trim()) return setError('Pega un link de SoundCloud.')
     if (f.tracks.length >= LIMITS.tracks) return setError(`Máximo ${LIMITS.tracks} pistas.`)
-    set('tracks', [...f.tracks, { url }])
-    setNewTrack('')
+    setFindingTrack(true)
+    try {
+      const track = await resolveSoundcloud(newTrack)
+      if (f.tracks.some((t) => t.url === track.url)) return setError('Esa pista ya está en tu lista.')
+      setNotice(null)
+      setF((prev) => ({ ...prev, tracks: [...prev.tracks, track] }))
+      setNewTrack('')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setFindingTrack(false)
+    }
   }
 
   const submit = async (e: FormEvent) => {
@@ -229,14 +244,19 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
       </div>
 
       {/* links */}
-      <fieldset className="flex flex-col gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-4">
         <legend className={`${labelClass} mb-4`}>Links · redes, portafolio, booking</legend>
+        <p className="-mt-2 text-[10px] leading-relaxed tracking-[0.1em] text-white/40">
+          Sirve cualquier link, también los cortos, un correo o un número de WhatsApp. El nombre es lo que
+          se ve en el botón de tu perfil y lo puedes cambiar cuando quieras.
+        </p>
         {f.links.length > 0 && (
           <ul className="flex flex-col gap-3">
             {f.links.map((l, i) => (
               <li key={`${l.url}-${i}`} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
-                  aria-label="Nombre del link"
+                  aria-label={`Nombre del link ${linkDisplay(l.url)}`}
+                  placeholder="NOMBRE"
                   className={`${inputClass} sm:w-44`}
                   value={l.label}
                   maxLength={LIMITS.label}
@@ -253,7 +273,7 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
                   rel="noopener noreferrer"
                   className="min-w-0 flex-1 truncate text-xs tracking-[0.05em] text-white/50 hover:text-white"
                 >
-                  {l.url}
+                  {linkDisplay(l.url)}
                 </a>
                 <button
                   type="button"
@@ -271,9 +291,23 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
           <input
             className={inputClass}
             value={newLink}
-            placeholder="instagram.com/tu-usuario"
+            placeholder="LINK, CORREO O WHATSAPP"
             aria-label="Nuevo link"
             onChange={(e) => setNewLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                addLink()
+              }
+            }}
+          />
+          <input
+            className={`${inputClass} sm:w-44`}
+            value={newLinkName}
+            maxLength={LIMITS.label}
+            placeholder="NOMBRE (OPCIONAL)"
+            aria-label="Nombre del nuevo link"
+            onChange={(e) => setNewLinkName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
@@ -288,7 +322,7 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
       </fieldset>
 
       {/* tracks */}
-      <fieldset className="flex flex-col gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-4">
         <legend className={`${labelClass} mb-4`}>Música · links de SoundCloud</legend>
         {f.tracks.length > 0 && (
           <ul className="flex flex-col gap-3">
@@ -317,24 +351,29 @@ export default function ArtistForm({ initial, uploaderId, submitLabel, onSubmit,
           <input
             className={inputClass}
             value={newTrack}
-            placeholder="soundcloud.com/tu-usuario/tu-set"
+            placeholder="LINK DE SOUNDCLOUD (TAMBIÉN EL CORTO)"
             aria-label="Nueva pista de SoundCloud"
             onChange={(e) => setNewTrack(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault()
-                addTrack()
+                if (!findingTrack) void addTrack()
               }
             }}
           />
-          <button type="button" onClick={addTrack} className={`${smallBtn} px-4 py-3`}>
-            + Agregar
+          <button
+            type="button"
+            onClick={() => void addTrack()}
+            disabled={findingTrack}
+            className={`${smallBtn} px-4 py-3`}
+          >
+            {findingTrack ? 'Buscando…' : '+ Agregar'}
           </button>
         </div>
       </fieldset>
 
       {/* documents */}
-      <fieldset className="flex flex-col gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-4">
         <legend className={`${labelClass} mb-4`}>Documentos · hoja de vida, portafolio (PDF)</legend>
         {f.documents.length > 0 && (
           <ul className="flex flex-col gap-3">

@@ -122,7 +122,7 @@ export default function ArtistaPage() {
                 <li key={`${l.url}-${i}`}>
                   <a
                     href={l.url}
-                    target="_blank"
+                    target={l.url.startsWith('mailto:') ? undefined : '_blank'}
                     rel="noopener noreferrer nofollow"
                     className="inline-block border border-white/15 px-4 py-2 text-[10px] uppercase tracking-[0.25em] text-white/70 transition-colors hover:border-white/50 hover:text-white"
                   >
