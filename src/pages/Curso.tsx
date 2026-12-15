@@ -158,6 +158,7 @@ export default function Curso() {
     return (
       <EmptyState
         label="ACADEMIA"
+        to="/academia"
         title="ESTE CURSO NO EXISTE"
         copy="EL CURSO QUE BUSCAS NO ESTÁ DISPONIBLE O FUE RETIRADO."
       />
@@ -168,6 +169,7 @@ export default function Curso() {
     return (
       <EmptyState
         label="ACADEMIA"
+        to="/academia"
         title="ALGO SALIÓ MAL"
         copy="NO PUDIMOS CARGAR EL CURSO. REVISA TU CONEXIÓN E INTENTA DE NUEVO."
       />
@@ -205,7 +207,9 @@ export default function Curso() {
           className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-black via-black/70 to-transparent"
         />
         <div className="relative z-10 flex w-full flex-col gap-6 px-6 py-10 md:px-10 md:py-12">
-          <p className="noid-label">ACADEMIA</p>
+          <Link to="/academia" className="noid-label transition-colors duration-300 hover:text-white self-start">
+            ACADEMIA
+          </Link>
           <h1 className="noid-title max-w-3xl text-2xl leading-tight text-white [text-shadow:0_4px_15px_rgba(0,0,0,1)] md:text-4xl">
             {course.title}
             {course.subtitle && (

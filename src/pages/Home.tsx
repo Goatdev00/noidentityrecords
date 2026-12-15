@@ -20,8 +20,9 @@ import ArtistThumb from '../components/artists/ArtistThumb'
  *  sections can run edge to edge, as in the redesign. */
 const COLUMN = 'mx-auto w-full max-w-5xl px-5 md:px-8'
 
-/** Section: heading on the left + a quiet "ver todo" link. Headings are the
- *  aquamarine `noid-heading`, except merch, which keeps the grey label. */
+/** Section: heading on the left + a quiet "ver todo" link. The heading itself
+ *  also opens the section. Headings are the aquamarine `noid-heading`, except
+ *  merch, which keeps the grey label. */
 function Section({
   label,
   to,
@@ -38,7 +39,14 @@ function Section({
   return (
     <section aria-label={label} className={`flex flex-col gap-8 ${className}`}>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className={`${grey ? 'noid-label' : 'noid-heading'} pl-1`}>{label}</h2>
+        <h2 className={`${grey ? 'noid-label' : 'noid-heading'} pl-1`}>
+          <Link
+            to={to}
+            className={`transition-[color,opacity] duration-300 ${grey ? 'hover:text-white' : 'hover:opacity-70'}`}
+          >
+            {label}
+          </Link>
+        </h2>
         <Link
           to={to}
           className="shrink-0 text-[10px] uppercase tracking-[0.3em] text-white/40 transition-colors duration-300 hover:text-white"
@@ -201,7 +209,9 @@ export default function Home() {
         </Section>
 
         <h1 className="noid-title mt-20 text-center text-2xl leading-relaxed text-white md:mt-24 md:text-[2.6rem]">
-          NO.IDENTITY RECORDS
+          <Link to="/nosotros" className="transition-opacity duration-300 hover:opacity-70">
+            NO.IDENTITY RECORDS
+          </Link>
         </h1>
       </div>
 

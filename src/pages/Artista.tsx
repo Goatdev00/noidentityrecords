@@ -48,6 +48,7 @@ export default function ArtistaPage() {
     return (
       <EmptyState
         label="ARTISTAS"
+        to="/artistas"
         title="ESTE PERFIL NO EXISTE"
         copy="EL ARTISTA QUE BUSCAS NO ESTÁ EN EL CATÁLOGO O FUE RETIRADO."
       >
@@ -61,6 +62,7 @@ export default function ArtistaPage() {
     return (
       <EmptyState
         label="ARTISTAS"
+        to="/artistas"
         title="ALGO SALIÓ MAL"
         copy="NO PUDIMOS CARGAR ESTE PERFIL. REVISA TU CONEXIÓN E INTENTA DE NUEVO."
       />
@@ -101,7 +103,12 @@ export default function ArtistaPage() {
         />
         <div className="flex flex-col gap-8">
           <div className="flex flex-col gap-4">
-            <p className="noid-label">{KIND_LABEL[artist.kind].singular.toUpperCase()}</p>
+            <Link
+              to={`/artistas?ver=${artist.kind === 'producer' ? 'productores' : 'artistas'}`}
+              className="noid-label transition-colors duration-300 hover:text-white self-start"
+            >
+              {KIND_LABEL[artist.kind].singular.toUpperCase()}
+            </Link>
             <h1 className="noid-title text-2xl leading-tight text-white md:text-4xl">{artist.name}</h1>
             {(artist.subtitle || artist.city) && (
               <p className="text-[10px] uppercase tracking-[0.3em] text-white/50">

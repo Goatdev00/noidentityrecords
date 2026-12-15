@@ -57,7 +57,11 @@ export default function Nosotros() {
 
       {/* artistas — the full catalog lives at /artistas */}
       <section id="artistas" aria-label="Artistas" className="flex scroll-mt-32 flex-col gap-8">
-        <h2 className="noid-heading pl-1">ARTISTAS</h2>
+        <h2 className="noid-heading pl-1">
+          <Link to="/artistas" className="transition-opacity duration-300 hover:opacity-70">
+            ARTISTAS
+          </Link>
+        </h2>
         <div className="noid-card flex flex-col items-center gap-6 p-10 text-center">
           <p className="text-xs leading-loose tracking-[0.15em] text-white/60">
             CONOCE A QUIENES HAN HECHO PARTE DE NO.ID.

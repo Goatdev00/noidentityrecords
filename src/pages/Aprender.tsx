@@ -215,10 +215,10 @@ export default function Aprender() {
   }
   if (!session) return <Navigate to="/login" replace state={{ from: `/academia/${slug}/aprender` }} />
   if (load.status === 'notfound') {
-    return <EmptyState label="ACADEMIA" title="ESTE CURSO NO EXISTE" copy="EL CURSO QUE BUSCAS NO ESTÁ DISPONIBLE." />
+    return <EmptyState label="ACADEMIA" to="/academia" title="ESTE CURSO NO EXISTE" copy="EL CURSO QUE BUSCAS NO ESTÁ DISPONIBLE." />
   }
   if (load.status === 'error') {
-    return <EmptyState label="ACADEMIA" title="ALGO SALIÓ MAL" copy="NO PUDIMOS CARGAR EL CURSO. REVISA TU CONEXIÓN E INTENTA DE NUEVO." />
+    return <EmptyState label="ACADEMIA" to="/academia" title="ALGO SALIÓ MAL" copy="NO PUDIMOS CARGAR EL CURSO. REVISA TU CONEXIÓN E INTENTA DE NUEVO." />
   }
   if (load.status === 'notenrolled') {
     return <Navigate to={`/academia/${load.slug}`} replace />

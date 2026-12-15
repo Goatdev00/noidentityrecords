@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
 import { fetchProductBySlug, isSoldOut, type ProductDetail, type ProductVariant } from '../lib/merch'
 import { formatCOP } from '../lib/format'
@@ -55,10 +55,10 @@ export default function Producto() {
     )
   }
   if (state.status === 'notfound') {
-    return <EmptyState label="MERCH" title="PRODUCTO NO ENCONTRADO" copy="ESTE PRODUCTO NO ESTÁ DISPONIBLE O FUE RETIRADO." />
+    return <EmptyState label="MERCH" to="/merch" title="PRODUCTO NO ENCONTRADO" copy="ESTE PRODUCTO NO ESTÁ DISPONIBLE O FUE RETIRADO." />
   }
   if (state.status === 'error') {
-    return <EmptyState label="MERCH" title="ALGO SALIÓ MAL" copy="NO PUDIMOS CARGAR EL PRODUCTO. INTENTA DE NUEVO." />
+    return <EmptyState label="MERCH" to="/merch" title="ALGO SALIÓ MAL" copy="NO PUDIMOS CARGAR EL PRODUCTO. INTENTA DE NUEVO." />
   }
 
   const { product } = state
@@ -118,6 +118,9 @@ export default function Producto() {
       {/* info */}
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-3">
+          <Link to="/merch" className="noid-label transition-colors duration-300 hover:text-white self-start">
+            MERCH
+          </Link>
           <h1 className="noid-title text-xl leading-relaxed text-white md:text-2xl">
             {product.name}
           </h1>
