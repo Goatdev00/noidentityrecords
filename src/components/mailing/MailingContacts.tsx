@@ -11,6 +11,7 @@ import {
   type Contact,
   type Group,
 } from '../../lib/mailing'
+import { searchRank } from '../../lib/search'
 
 const inputClass =
   'min-w-0 border border-white/10 bg-transparent px-4 py-3 text-sm tracking-[0.1em] text-white placeholder:text-white/25 focus:border-white/40 focus:outline-none transition-colors duration-300'
@@ -114,13 +115,7 @@ export default function MailingContacts() {
     }
   }
 
-  const filtered = query
-    ? contacts.filter(
-        (c) =>
-          c.email.includes(query.toLowerCase()) ||
-          (c.name ?? '').toLowerCase().includes(query.toLowerCase()),
-      )
-    : contacts
+  const filtered = searchRank(contacts, query, (c) => [c.name, c.email])
 
   return (
     <div className="flex flex-col gap-10">

@@ -10,6 +10,7 @@ import {
   type PickerUser,
 } from '../../lib/enrollments'
 import { formatCOP } from '../../lib/format'
+import { searchRank } from '../../lib/search'
 
 const inputClass =
   'w-full min-w-0 border border-white/10 bg-transparent px-4 py-3 text-sm tracking-[0.05em] text-white placeholder:text-white/25 focus:border-white/40 focus:outline-none transition-colors duration-300'
@@ -60,16 +61,8 @@ export default function EnrollmentsAdmin() {
 
   // people not yet enrolled, matching the search
   const candidates = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return users
-      .filter((u) => !enrolledIds.has(u.id))
-      .filter(
-        (u) =>
-          !q ||
-          u.email.toLowerCase().includes(q) ||
-          (u.display_name ?? '').toLowerCase().includes(q),
-      )
-      .slice(0, 8)
+    const open = users.filter((u) => !enrolledIds.has(u.id))
+    return searchRank(open, query, (u) => [u.display_name, u.email]).slice(0, 8)
   }, [users, enrolledIds, query])
 
   const onGrant = async (target: { user_id?: string; email?: string }, label: string) => {

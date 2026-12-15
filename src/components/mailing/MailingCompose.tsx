@@ -15,6 +15,7 @@ import {
   type Contact,
   type Group,
 } from '../../lib/mailing'
+import { searchRank } from '../../lib/search'
 
 const inputClass =
   'w-full min-w-0 border border-white/10 bg-transparent px-4 py-3 text-sm tracking-[0.05em] text-white placeholder:text-white/25 focus:border-white/40 focus:outline-none transition-colors duration-300'
@@ -408,13 +409,7 @@ export default function MailingCompose({ onSent }: { onSent: () => void }) {
                 className={inputClass}
               />
               <div className="flex max-h-56 flex-col divide-y divide-white/5 overflow-y-auto border border-white/5">
-                {contacts
-                  .filter(
-                    (c) =>
-                      !contactQuery ||
-                      c.email.includes(contactQuery.toLowerCase()) ||
-                      (c.name ?? '').toLowerCase().includes(contactQuery.toLowerCase()),
-                  )
+                {searchRank(contacts, contactQuery, (c) => [c.name, c.email])
                   .slice(0, 60)
                   .map((c) => {
                     const checked = selEmails.includes(c.email)

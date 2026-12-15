@@ -7,11 +7,11 @@ import {
   KIND_LABEL,
   byCatalogOrder,
   fetchCatalog,
-  matchesName,
   saveArtistOrder,
   type ArtistCard,
   type ArtistKind,
 } from '../lib/artists'
+import { searchRank } from '../lib/search'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 const SAVE_COPY: Record<Exclude<SaveState, 'idle'>, string> = {
@@ -47,7 +47,6 @@ export default function Artistas() {
   const [q, setQ] = useState('')
 
   const tab = TABS.find((t) => t.param === params.get('ver')) ?? TABS[0]
-  const other = TABS.find((t) => t !== tab)!
   // the label (admin/super) can rearrange the catalog right here; RLS + the
   // artists_guard trigger make position writable for them only
   const isAdmin = profile?.role === 'admin' || !!profile?.is_super
@@ -122,13 +121,15 @@ export default function Artistas() {
     document.title = `${KIND_LABEL[tab.kind].plural} — NO.IDENTITY RECORDS`
   }, [tab.kind])
 
-  const matches = useMemo(() => {
-    const all = (artists ?? []).filter((a) => matchesName(a.name, q))
-    return {
-      here: all.filter((a) => a.kind === tab.kind),
-      there: all.filter((a) => a.kind === other.kind),
-    }
-  }, [artists, q, tab.kind, other.kind])
+  // a search covers the whole catalog, so a name typed on the other tab still
+  // shows up; closest first, and on a tie this tab's people first
+  const searching = q.trim() !== ''
+  const shown = useMemo(() => {
+    const here = (artists ?? []).filter((a) => a.kind === tab.kind)
+    if (!searching) return here
+    const there = (artists ?? []).filter((a) => a.kind !== tab.kind)
+    return searchRank([...here, ...there], q, (a) => [a.name])
+  }, [artists, q, searching, tab.kind])
 
   const setView = (t: (typeof TABS)[number], order: boolean) => {
     const next: Record<string, string> = {}
@@ -244,7 +245,9 @@ export default function Artistas() {
                 </label>
                 <div className="flex items-center gap-6">
                   <p role="status" className="text-[10px] uppercase tracking-[0.3em] text-white/40">
-                    {noun(matches.here.length, tab.kind)}
+                    {searching
+                      ? `${shown.length} ${shown.length === 1 ? 'resultado' : 'resultados'}`
+                      : noun(shown.length, tab.kind)}
                   </p>
                   {isAdmin && (
                     <button type="button" onClick={() => setOrdering(true)} className={quietBtn}>
@@ -254,24 +257,15 @@ export default function Artistas() {
                 </div>
               </div>
 
-              {matches.here.length === 0 ? (
+              {shown.length === 0 ? (
                 <div className="flex flex-col items-center gap-4 py-12 text-center">
                   <p className="text-xs tracking-[0.15em] text-white/50">
-                    NADIE EN {KIND_LABEL[tab.kind].plural.toUpperCase()} COINCIDE CON “{q.trim().toUpperCase()}”.
+                    NADIE EN EL CATÁLOGO SE PARECE A “{q.trim().toUpperCase()}”.
                   </p>
-                  {matches.there.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => goTo(other)}
-                      className="text-[10px] uppercase tracking-[0.3em] text-accent transition-opacity hover:opacity-70"
-                    >
-                      Ver {noun(matches.there.length, other.kind)} →
-                    </button>
-                  )}
                 </div>
               ) : (
                 <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-                  {matches.here.map((a) => (
+                  {shown.map((a) => (
                     <li key={a.id}>
                       <Link to={`/artistas/${a.slug}`} className="noid-card group flex h-full flex-col">
                         <ArtistThumb name={a.name} imageUrl={a.image_url} hover />
@@ -279,9 +273,12 @@ export default function Artistas() {
                           <p className="truncate text-[11px] uppercase tracking-[0.15em] text-white">
                             {a.name}
                           </p>
-                          {a.subtitle && (
+                          {/* while searching both categories, say which one */}
+                          {(searching || a.subtitle) && (
                             <p className="truncate text-[9px] uppercase tracking-[0.2em] text-white/40">
-                              {a.subtitle}
+                              {[searching ? KIND_LABEL[a.kind].singular : null, a.subtitle]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </p>
                           )}
                         </div>

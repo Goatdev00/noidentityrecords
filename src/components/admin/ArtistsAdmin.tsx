@@ -13,7 +13,6 @@ import {
   endPosition,
   fetchAllArtistsAdmin,
   fetchPendingClaims,
-  matchesName,
   reviewClaim,
   sendArtistWelcome,
   setArtistKind,
@@ -25,6 +24,7 @@ import {
   type ArtistKind,
   type PendingClaim,
 } from '../../lib/artists'
+import { searchRank } from '../../lib/search'
 
 const actionBtn =
   'text-[10px] uppercase tracking-[0.25em] text-white/50 transition-colors hover:text-white disabled:opacity-40'
@@ -119,7 +119,7 @@ export default function ArtistsAdmin() {
     const rest = (artists ?? []).filter(
       (a) => a.status !== 'pending' && (kindFilter === 'all' || a.kind === kindFilter),
     )
-    return rest.filter((a) => matchesName(a.name, q))
+    return searchRank(rest, q, (a) => [a.name])
   }, [artists, q, kindFilter])
 
   const editInitial = useMemo(

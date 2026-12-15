@@ -13,7 +13,6 @@ import {
   fetchClaimable,
   fetchMyArtist,
   fetchMyClaims,
-  matchesName,
   submitClaim,
   toArtistInput,
   updateArtist,
@@ -22,6 +21,7 @@ import {
   type ArtistInput,
   type MyClaim,
 } from '../lib/artists'
+import { searchRank } from '../lib/search'
 
 type Load =
   | { status: 'loading' }
@@ -307,7 +307,7 @@ function ClaimFlow({
 
   const results = useMemo(() => {
     if (!list || !q.trim()) return []
-    return list.filter((a) => matchesName(a.name, q)).slice(0, 8)
+    return searchRank(list, q, (a) => [a.name]).slice(0, 8)
   }, [list, q])
 
   if (list === null) {
