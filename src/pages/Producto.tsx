@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
-import { fetchProductBySlug, isSoldOut, type ProductDetail, type ProductVariant } from '../lib/merch'
+import { fetchProductBySlug, isSoldOut, releaseDay, type ProductDetail, type ProductVariant } from '../lib/merch'
 import { formatCOP } from '../lib/format'
 import { useCart } from '../lib/cart'
 
@@ -35,8 +35,8 @@ export default function Producto() {
           return
         }
         setState({ status: 'ready', product })
-        // preselect the first in-stock size
-        setVariant(product.variants.find((v) => v.stock > 0) ?? null)
+        // preselect the first in-stock size (none before the launch day)
+        setVariant(releaseDay(product.release_on) ? null : (product.variants.find((v) => v.stock > 0) ?? null))
         document.title = `${product.name} — NO.IDENTITY RECORDS`
       })
       .catch(() => {
@@ -64,7 +64,8 @@ export default function Producto() {
   const { product } = state
   const images = product.images.length > 0 ? product.images : [null]
   const soldOut = isSoldOut(product.variants)
-  const canAdd = variant !== null && variant.stock > 0
+  const comingOn = releaseDay(product.release_on)
+  const canAdd = !comingOn && variant !== null && variant.stock > 0
 
   const onAdd = () => {
     if (!variant) return
@@ -141,7 +142,7 @@ export default function Producto() {
           ) : (
             <div className="flex flex-wrap gap-3">
               {product.variants.map((v) => {
-                const disabled = v.stock <= 0
+                const disabled = v.stock <= 0 || comingOn !== null
                 const selected = variant?.id === v.id
                 return (
                   <button
@@ -154,7 +155,7 @@ export default function Producto() {
                       selected
                         ? 'border-white bg-white text-black'
                         : disabled
-                          ? 'cursor-not-allowed border-white/5 text-white/20 line-through'
+                          ? `cursor-not-allowed border-white/5 text-white/20 ${comingOn ? '' : 'line-through'}`
                           : 'border-white/20 text-white/70 hover:border-white/50'
                     }`}
                   >
@@ -177,7 +178,7 @@ export default function Producto() {
           disabled={!canAdd}
           className="noid-button self-start disabled:opacity-40"
         >
-          {soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar al carrito'}
+          {comingOn ? `Sale el ${comingOn}` : soldOut ? 'Agotado' : added ? '✓ Agregado' : 'Agregar al carrito'}
         </button>
       </div>
     </div>

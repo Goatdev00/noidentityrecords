@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ConfirmDialog from '../ConfirmDialog'
 import { formatCOP } from '../../lib/format'
+import { releaseDay } from '../../lib/merch'
 import {
   addVariant,
   createProduct,
@@ -110,6 +111,7 @@ function ProductForm({
   const [price, setPrice] = useState(initial ? String(initial.price_cop) : '')
   const [images, setImages] = useState<string[]>(initial?.images ?? [])
   const [active, setActive] = useState(initial?.active ?? true)
+  const [releaseOn, setReleaseOn] = useState(initial?.release_on ?? '')
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -141,6 +143,7 @@ function ProductForm({
       price_cop: Math.round(priceNum),
       images,
       active,
+      release_on: releaseOn || null,
     }
     try {
       if (initial) await updateProduct(initial.id, input)
@@ -180,6 +183,30 @@ function ProductForm({
         {Number(price) > 0 && (
           <span className="text-[10px] tracking-[0.15em] text-white/40">{formatCOP(Number(price))}</span>
         )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="product-release" className={labelClass}>Fecha de salida (opcional)</label>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            id="product-release"
+            type="date"
+            className={`${inputClass.replace('w-full', 'w-auto')} [color-scheme:dark]`}
+            value={releaseOn}
+            onChange={(e) => setReleaseOn(e.target.value)}
+          />
+          {releaseOn && (
+            <button
+              type="button"
+              onClick={() => setReleaseOn('')}
+              className="text-[10px] uppercase tracking-[0.2em] text-white/40 transition-colors hover:text-white"
+            >
+              Quitar fecha
+            </button>
+          )}
+        </div>
+        <span className="text-[10px] leading-relaxed tracking-[0.1em] text-white/40">
+          Hasta ese día la tienda muestra «Sale el …» y no deja comprar, aunque haya stock. Ese día se abre sola.
+        </span>
       </div>
 
       {/* images */}
@@ -336,6 +363,7 @@ export default function MerchAdmin() {
                     </p>
                     <p className="mt-1 text-[10px] tracking-[0.15em] text-white/40">
                       {formatCOP(p.price_cop)} · {totalStock(p)} en stock
+                      {releaseDay(p.release_on) && ` · SALE EL ${releaseDay(p.release_on)!.toUpperCase()}`}
                       {!p.active && ' · OCULTO'}
                     </p>
                   </div>

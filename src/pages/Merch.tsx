@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
-import { fetchProducts, type ProductCard } from '../lib/merch'
-import { formatCOP } from '../lib/format'
+import { cardStatus, fetchProducts, type ProductCard } from '../lib/merch'
 
 type State =
   | { status: 'loading' }
@@ -75,11 +74,11 @@ export default function Merch() {
               )}
             </div>
             <div className="flex flex-col gap-1 px-4 py-4">
-              <p className="truncate text-[11px] uppercase tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
+              <p className="line-clamp-2 text-[11px] uppercase leading-relaxed tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
                 {p.name}
               </p>
               <p className="text-[10px] tracking-[0.2em] text-white/40">
-                {p.soldOut ? 'AGOTADO' : formatCOP(p.price_cop)}
+                {cardStatus(p)}
               </p>
             </div>
           </Link>

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { formatCOP } from './format'
 
 export type ProductVariant = {
   id: string
@@ -12,6 +13,8 @@ export type ProductSummary = {
   name: string
   price_cop: number
   images: string[]
+  /** launch day (YYYY-MM-DD, Bogotá); before it the product can't be bought */
+  release_on: string | null
 }
 
 /** Catalog card: the summary plus whether every size is out of stock. */
@@ -20,6 +23,27 @@ export type ProductCard = ProductSummary & { soldOut: boolean }
 /** Same rule as the product page: sizes exist and none has stock. */
 export const isSoldOut = (variants: { stock: number }[]) =>
   variants.length > 0 && variants.every((v) => v.stock <= 0)
+
+/** Today in Bogotá, as YYYY-MM-DD. */
+const todayInBogota = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+
+/** "21 de diciembre" while the launch day is still ahead; null once it's on
+ *  sale (or has no date). Sales open at 00:00 Bogotá that day. */
+export function releaseDay(releaseOn: string | null | undefined): string | null {
+  if (!releaseOn || releaseOn <= todayInBogota()) return null
+  return new Date(`${releaseOn}T12:00:00Z`).toLocaleDateString('es-CO', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+}
+
+/** What a store card shows under the name: launch day, sold out, or price. */
+export function cardStatus(p: ProductCard): string {
+  const day = releaseDay(p.release_on)
+  if (day) return `SALE EL ${day.toUpperCase()}`
+  return p.soldOut ? 'AGOTADO' : formatCOP(p.price_cop)
+}
 
 export type ProductDetail = ProductSummary & {
   description: string | null
@@ -30,7 +54,7 @@ export type ProductDetail = ProductSummary & {
 export async function fetchProducts(): Promise<ProductCard[]> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, slug, name, price_cop, images, variants:product_variants(stock)')
+    .select('id, slug, name, price_cop, images, release_on, variants:product_variants(stock)')
     .eq('active', true)
     .order('created_at', { ascending: false })
   if (error) throw error
@@ -42,7 +66,7 @@ export async function fetchProducts(): Promise<ProductCard[]> {
 export async function fetchProductBySlug(slug: string): Promise<ProductDetail | null> {
   const { data, error } = await supabase
     .from('products')
-    .select('id, slug, name, price_cop, images, description, variants:product_variants(id, size, stock)')
+    .select('id, slug, name, price_cop, images, release_on, description, variants:product_variants(id, size, stock)')
     .eq('slug', slug)
     .eq('active', true)
     .maybeSingle()

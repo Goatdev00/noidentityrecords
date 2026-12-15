@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchPublishedCourses, type CourseSummary } from '../lib/academia'
-import { fetchProducts, type ProductCard } from '../lib/merch'
+import { cardStatus, fetchProducts, type ProductCard } from '../lib/merch'
 import { supabase } from '../lib/supabase'
 import {
   MEDIA_EMBEDS,
@@ -12,7 +12,6 @@ import {
 import CourseCarousel from '../components/CourseCarousel'
 import AudioEmbed from '../components/AudioEmbed'
 import EventBanner from '../components/EventBanner'
-import { formatCOP } from '../lib/format'
 import { fetchCatalog, type ArtistCard } from '../lib/artists'
 import ArtistThumb from '../components/artists/ArtistThumb'
 
@@ -65,6 +64,44 @@ function ComingSoon({ text }: { text: string }) {
       <p className="text-xs leading-loose tracking-[0.15em] text-white/40">{text}</p>
     </div>
   )
+}
+
+/** Invitation to join the label / send a podcast: opens the contact form
+ *  with the reason already filled in (see Contacto's `motivo`). */
+function JoinCta({
+  title,
+  copy,
+  cta,
+  motivo,
+}: {
+  title: string
+  copy: string
+  cta: string
+  motivo: 'sello' | 'podcast'
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="noid-card flex flex-col items-center gap-6 px-6 py-12 text-center md:py-16"
+    >
+      <span aria-hidden="true" className="h-[2px] w-12 bg-aqua" />
+      <h2 className="noid-title text-lg leading-relaxed text-white md:text-2xl">{title}</h2>
+      <p className="max-w-md text-xs leading-loose tracking-[0.15em] text-white/60">{copy}</p>
+      <Link to={`/contacto?motivo=${motivo}`} className="noid-button mt-2">
+        {cta}
+      </Link>
+    </section>
+  )
+}
+
+/** Fisher–Yates on a copy. */
+function shuffled<T>(items: readonly T[]): T[] {
+  const a = [...items]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
 }
 
 function Loading({ className }: { className: string }) {
@@ -131,12 +168,12 @@ export default function Home() {
     .filter((e) => e.active && e.section === 'podcast')
     .sort(byPosition)
     .slice(0, 3)
-  // the label's own producers, in the order it set in Gestión — those with a
-  // photo first, so the home row isn't four empty squares
-  const producers = artists
-    .filter((a) => a.kind === 'producer')
-    .sort((a, b) => Number(!a.image_url) - Number(!b.image_url))
-    .slice(0, 4)
+  // four of the label's producers, different on every visit — those with a
+  // photo first, so the row isn't empty squares
+  const producers = useMemo(() => {
+    const all = artists.filter((a) => a.kind === 'producer')
+    return [...shuffled(all.filter((a) => a.image_url)), ...shuffled(all.filter((a) => !a.image_url))].slice(0, 4)
+  }, [artists])
 
   return (
     <div className="flex flex-col pb-28">
@@ -193,11 +230,11 @@ export default function Home() {
                     )}
                   </div>
                   <div className="flex flex-col gap-1 px-4 py-3">
-                    <p className="truncate text-[11px] uppercase tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
+                    <p className="line-clamp-2 text-[11px] uppercase leading-relaxed tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
                       {p.name}
                     </p>
                     <p className="text-[10px] tracking-[0.2em] text-white/40">
-                      {p.soldOut ? 'AGOTADO' : formatCOP(p.price_cop)}
+                      {cardStatus(p)}
                     </p>
                   </div>
                 </Link>
@@ -250,7 +287,8 @@ export default function Home() {
             <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">
               {producers.map((a) => (
                 <li key={a.id}>
-                  <Link to={`/artistas/${a.slug}`} className="noid-card group flex h-full flex-col">
+                  {/* the whole catalog, not this one profile */}
+                  <Link to="/artistas" className="noid-card group flex h-full flex-col">
                     <ArtistThumb name={a.name} imageUrl={a.image_url} hover />
                     <div className="flex flex-col gap-1 px-4 py-4">
                       <p className="truncate text-[11px] uppercase tracking-[0.15em] text-white">{a.name}</p>
@@ -265,14 +303,30 @@ export default function Home() {
           </Section>
         )}
 
+        <JoinCta
+          title="¿QUIERES SER PARTE DEL SELLO?"
+          copy="ENVÍANOS TU MÚSICA O UN SET PARA EL PODCAST Y CUÉNTANOS QUIÉN ERES."
+          cta="Quiero ser parte"
+          motivo="sello"
+        />
+
         {podcast.length > 0 && (
-          <Section label="PODCAST" to="/label#podcast">
-            <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-3">
-              {podcast.map((e) => (
-                <AudioEmbed key={e.id} embed={e} />
-              ))}
-            </div>
-          </Section>
+          <>
+            <Section label="PODCAST" to="/label#podcast">
+              <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-3">
+                {podcast.map((e) => (
+                  <AudioEmbed key={e.id} embed={e} />
+                ))}
+              </div>
+            </Section>
+
+            <JoinCta
+              title="MÁNDANOS TU PODCAST"
+              copy="COMPARTE EL LINK DE TU SET (SOUNDCLOUD, DRIVE…) Y PUEDE SER LA PRÓXIMA PODCAST SESSION DE NO.ID."
+              cta="Enviar un podcast"
+              motivo="podcast"
+            />
+          </>
         )}
       </div>
     </div>

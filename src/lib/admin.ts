@@ -70,12 +70,14 @@ export type AdminProduct = {
   price_cop: number
   images: string[]
   active: boolean
+  /** launch day (YYYY-MM-DD); the store blocks buying until then */
+  release_on: string | null
   created_at: string
   variants: AdminVariant[]
 }
 
 const PRODUCT_COLS =
-  'id, slug, name, description, price_cop, images, active, created_at, variants:product_variants(id, size, stock)'
+  'id, slug, name, description, price_cop, images, active, release_on, created_at, variants:product_variants(id, size, stock)'
 
 /** Every product (active or not) with its variants. */
 export async function fetchAllProductsAdmin(): Promise<AdminProduct[]> {
@@ -97,6 +99,7 @@ export type ProductInput = {
   price_cop: number
   images: string[]
   active: boolean
+  release_on: string | null
 }
 
 /** Unique slug from the name (appends a short suffix on collision). */

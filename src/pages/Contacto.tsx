@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { SOCIALS } from '../lib/constants'
 import { sendContactMessage } from '../lib/contact'
 
@@ -8,10 +9,25 @@ const labelClass = 'text-[10px] uppercase tracking-[0.3em] text-white/50'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
+/** /contacto?motivo=… — the home page invitations arrive with the reason
+ *  filled in and a hint of what to send. */
+const MOTIVOS: Record<string, { subject: string; hint: string }> = {
+  sello: {
+    subject: 'Quiero ser parte del sello',
+    hint: 'Cuéntanos quién eres y comparte links de tu música (SoundCloud, Bandcamp, Drive…).',
+  },
+  podcast: {
+    subject: 'Quiero enviar un podcast',
+    hint: 'Comparte el link de tu set (SoundCloud, Drive…) y cuéntanos de ti.',
+  },
+}
+
 export default function Contacto() {
+  const [params] = useSearchParams()
+  const motivo = MOTIVOS[params.get('motivo') ?? '']
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [subject, setSubject] = useState('')
+  const [subject, setSubject] = useState(motivo?.subject ?? '')
   const [message, setMessage] = useState('')
   const [website, setWebsite] = useState('') // honeypot
   const [sending, setSending] = useState(false)
@@ -132,7 +148,7 @@ export default function Contacto() {
               className={`${inputClass} min-h-[160px] resize-y`}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Cuéntanos…"
+              placeholder={motivo?.hint ?? 'Cuéntanos…'}
               maxLength={5000}
             />
           </div>
