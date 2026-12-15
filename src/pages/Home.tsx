@@ -98,6 +98,74 @@ function shuffled<T>(items: readonly T[]): T[] {
   return a
 }
 
+function MerchCard({ p, copy }: { p: ProductCard; copy: boolean }) {
+  return (
+    <Link
+      to={`/merch/${p.slug}`}
+      tabIndex={copy ? -1 : undefined}
+      className="noid-card group flex w-48 flex-col md:w-[250px]"
+    >
+      <div className="aspect-square w-full overflow-hidden bg-white/[0.02]">
+        {p.images[0] ? (
+          <img
+            src={p.images[0]}
+            alt={p.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 ease-noid group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <img src="/logo-noid-wordmark.png" alt="" className="w-20 opacity-10" />
+          </div>
+        )}
+      </div>
+      <div className="flex flex-col gap-1 px-4 py-3">
+        <p className="line-clamp-2 text-[11px] uppercase leading-relaxed tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
+          {p.name}
+        </p>
+        <p className="text-[10px] tracking-[0.2em] text-white/40">{cardStatus(p)}</p>
+      </div>
+    </Link>
+  )
+}
+
+/** Products per half of the strip (repeated as needed) — wide enough to
+ *  cover the screen at any size — and the drift speed. */
+const MARQUEE_MIN_ITEMS = 6
+const MARQUEE_SECONDS_PER_ITEM = 4.5
+
+/** Merch on the home page: an endless strip drifting left; products repeat.
+ *  The track holds two identical halves and slides exactly one half, so the
+ *  loop has no seam (spacing is padding, not flex gap, to keep the halves
+ *  equal). Pauses while hovered or focused so a card can be clicked. Repeats
+ *  are hidden from screen readers and the keyboard. With reduced motion it is
+ *  a still, swipeable row with each product once. */
+function MerchMarquee({ products }: { products: ProductCard[] }) {
+  const half = Math.ceil(MARQUEE_MIN_ITEMS / products.length) * products.length
+  const strip = Array.from({ length: half * 2 }, (_, i) => products[i % products.length])
+  return (
+    <div className="-mx-5 -my-4 overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,#000_5%,#000_95%,transparent)] md:mx-0 motion-reduce:snap-x motion-reduce:overflow-x-auto motion-reduce:px-5 md:motion-reduce:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul
+        className="flex w-max motion-safe:animate-marquee hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]"
+        style={{ animationDuration: `${half * MARQUEE_SECONDS_PER_ITEM}s` }}
+      >
+        {strip.map((p, i) => {
+          const copy = i >= products.length
+          return (
+            <li
+              key={i}
+              aria-hidden={copy || undefined}
+              className={`shrink-0 snap-start pr-5 ${copy ? 'motion-reduce:hidden' : ''}`}
+            >
+              <MerchCard p={p} copy={copy} />
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 function Loading({ className }: { className: string }) {
   return (
     <div className={`noid-card flex items-center justify-center ${className}`} role="status">
@@ -202,38 +270,7 @@ export default function Home() {
           {products === null ? (
             <Loading className="min-h-[200px]" />
           ) : merchPreview.length > 0 ? (
-            <div className="-mx-5 flex snap-x gap-5 overflow-x-auto px-5 pb-2 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {merchPreview.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/merch/${p.slug}`}
-                  className="noid-card group flex w-48 shrink-0 snap-start flex-col md:w-[250px]"
-                >
-                  <div className="aspect-square w-full overflow-hidden bg-white/[0.02]">
-                    {p.images[0] ? (
-                      <img
-                        src={p.images[0]}
-                        alt={p.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-noid group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <img src="/logo-noid-wordmark.png" alt="" className="w-20 opacity-10" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-1 px-4 py-3">
-                    <p className="line-clamp-2 text-[11px] uppercase leading-relaxed tracking-[0.15em] text-white/80 transition-colors duration-500 group-hover:text-white">
-                      {p.name}
-                    </p>
-                    <p className="text-[10px] tracking-[0.2em] text-white/40">
-                      {cardStatus(p)}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <MerchMarquee products={merchPreview} />
           ) : (
             <ComingSoon text="ROPA DEL COLECTIVO EN EDICIONES LIMITADAS. LA TIENDA ABRE PRONTO." />
           )}
