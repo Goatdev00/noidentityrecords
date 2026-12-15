@@ -135,7 +135,7 @@ export default function ArtistaPage() {
 
           {artist.documents.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h2 className="noid-label">DOCUMENTOS</h2>
+              <h2 className="noid-heading">DOCUMENTOS</h2>
               <ul className="flex flex-col gap-2">
                 {artist.documents.map((d, i) => (
                   <li key={`${d.url}-${i}`}>
@@ -177,7 +177,7 @@ export default function ArtistaPage() {
 
       {artist.tracks.length > 0 && (
         <section aria-label="Música" className="flex flex-col gap-6">
-          <h2 className="noid-label pl-1">MÚSICA</h2>
+          <h2 className="noid-heading pl-1">MÚSICA</h2>
           <ul className="flex flex-col gap-4">
             {artist.tracks.map((t, i) => (
               <li key={`${t.url}-${i}`} className="noid-card overflow-hidden">

@@ -305,7 +305,7 @@ export default function Curso() {
 
       {freeLesson && (
         <section id="introduccion" aria-label="Introducción" className="flex scroll-mt-32 flex-col gap-6">
-          <h2 className="noid-label pl-2">INTRODUCCIÓN</h2>
+          <h2 className="noid-heading pl-2">INTRODUCCIÓN</h2>
           <LessonPlayer
             video={freeLesson.video}
             lessonId={freeLesson.lesson.id}
@@ -340,7 +340,7 @@ export default function Curso() {
 
       {/* temario — always visible, content locked */}
       <section aria-label="Temario" className="flex flex-col gap-10">
-        <h2 className="noid-label pl-2">TEMARIO</h2>
+        <h2 className="noid-heading pl-2">TEMARIO</h2>
         {temario.length === 0 ? (
           <p className="text-xs leading-loose tracking-[0.15em] text-white/60">
             EL TEMARIO SE PUBLICARÁ PRONTO.

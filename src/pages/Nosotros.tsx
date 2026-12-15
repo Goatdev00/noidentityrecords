@@ -13,14 +13,14 @@ export default function Nosotros() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-24 px-6 pb-28 pt-12 md:pt-20">
       <header className="flex flex-col items-center gap-6 text-center">
-        <h1 className="noid-title text-xl leading-relaxed text-white md:text-3xl">
+        <h1 className="noid-title text-xl leading-relaxed text-aqua md:text-3xl">
           NOSOTROS
         </h1>
       </header>
 
       {/* misión */}
       <section id="mision" aria-label="Misión" className="flex scroll-mt-32 flex-col gap-8">
-        <h2 className="noid-label pl-1">MISIÓN</h2>
+        <h2 className="noid-heading pl-1">MISIÓN</h2>
         <div className="flex flex-col gap-6">
           <p className="text-sm leading-loose tracking-[0.05em] text-white/70">
             No.ID es una comunidad cultural y plataforma dedicada al desarrollo,
@@ -57,7 +57,7 @@ export default function Nosotros() {
 
       {/* artistas — the full catalog lives at /artistas */}
       <section id="artistas" aria-label="Artistas" className="flex scroll-mt-32 flex-col gap-8">
-        <h2 className="noid-label pl-1">ARTISTAS</h2>
+        <h2 className="noid-heading pl-1">ARTISTAS</h2>
         <div className="noid-card flex flex-col items-center gap-6 p-10 text-center">
           <p className="text-xs leading-loose tracking-[0.15em] text-white/60">
             CONOCE A QUIENES HAN HECHO PARTE DE NO.ID.

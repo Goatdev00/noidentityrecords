@@ -45,7 +45,7 @@ export default function Contacto() {
     <div className="mx-auto flex max-w-2xl flex-col gap-12 px-6 pb-28 pt-12 md:pt-20">
       <header className="flex flex-col items-center gap-5 text-center">
         <p className="noid-label">CONTACTO</p>
-        <h1 className="noid-title text-xl leading-relaxed text-white md:text-3xl">HABLEMOS</h1>
+        <h1 className="noid-title text-xl leading-relaxed text-aqua md:text-3xl">HABLEMOS</h1>
         <p className="max-w-md text-xs leading-loose tracking-[0.1em] text-white/50">
           ESCRÍBENOS PARA COLABORACIONES, DEMOS, PRENSA O CUALQUIER DUDA. TE
           RESPONDEMOS A TU CORREO.

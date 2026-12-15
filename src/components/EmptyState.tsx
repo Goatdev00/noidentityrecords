@@ -8,11 +8,11 @@ type Props = {
   children?: ReactNode
 }
 
-/** Sober empty state: section label, one line, lots of air. */
+/** Sober empty state: section name (aquamarine), one line, lots of air. */
 export default function EmptyState({ label, title, copy, children }: Props) {
   return (
     <section className="mx-auto flex max-w-2xl flex-col items-center gap-10 px-5 py-32 text-center md:py-40">
-      <p className="noid-label">{label}</p>
+      <p className="noid-label text-aqua">{label}</p>
       <h1 className="noid-title text-lg leading-relaxed text-white md:text-2xl">
         {title}
       </h1>

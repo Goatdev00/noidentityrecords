@@ -166,7 +166,7 @@ export default function Artistas() {
                 aria-selected={active}
                 onClick={() => goTo(t)}
                 className={`noid-title text-xl leading-relaxed transition-colors duration-300 md:text-3xl ${
-                  active ? 'text-white' : 'text-white/25 hover:text-white/60'
+                  active ? 'text-aqua' : 'text-white/25 hover:text-white/60'
                 }`}
               >
                 {KIND_LABEL[t.kind].plural.toUpperCase()}
